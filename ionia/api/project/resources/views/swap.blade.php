@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    @include('reusable.general-style')
+    @include('reusable.navigation')
+    @include('reusable.styles')
+</head>
+<body>
+    @include('reusable.console')
+    @include('reusable.response-handler')
+
+    <div class="container mt-5">
+        <h2 class="custom-heading mt-4 text-left">Swap</h2>
+    </div>
+    <div class="container-flex">
+    <div class="custom-card-display-50">
+    @include('reusable.form', ['id' => 'balance-check', 'endpoint' => '/api/balance/test'])
+
+    </div>

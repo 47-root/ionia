@@ -1,0 +1,23 @@
+version: '3.8'
+
+services:
+  ionia-nodejs:
+    build: .
+    container_name: ionia-nodejs
+    restart: unless-stopped
+    tty: true
+    stdin_open: true
+    volumes:
+      - ./app:/usr/src/app
+    environment:
+      - PORT=3000
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.ionia-nodejs.rule=Host(`ionia-nodejs.local.izstop.si`)"
+      - "traefik.http.services.ionia-nodejs.loadbalancer.server.port=3000"
+    networks:
+      - traefik
+
+networks:
+  traefik:
+    external: true

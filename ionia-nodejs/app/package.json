@@ -1,0 +1,29 @@
+{
+  "name": "app",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@uniswap/sdk-core": "github:uniswap/sdk-core",
+    "@uniswap/smart-order-router": "^4.8.1",
+    "@uniswap/v3-sdk": "github:uniswap/v3-sdk",
+    "ethers": "^5.7.2",
+    "express": "^4.21.1",
+    "nodemon": "^3.1.7",
+    "pnpm": "^9.14.2"
+  },
+  "devDependencies": {
+    "@nomiclabs/hardhat-etherscan": "^3.1.8",
+    "@nomiclabs/hardhat-waffle": "^2.0.6",
+    "chai": "^5.1.2",
+    "ethereum-waffle": "^4.0.10",
+    "nodemon": "^3.1.7"
+  }
+}
