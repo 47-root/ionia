@@ -9,7 +9,7 @@
 <body class="antialiased bg-gray-100 dark:bg-gray-900">
     <div class="container mt-5">
         <div class="card p-4">
-            <h2 class="text-center">Select User to Login Fixing this</h2>
+            <h2 class="text-center">Select User to Login please</h2>
 
             <!-- Include reusable components -->
             @include('reusable.console')
