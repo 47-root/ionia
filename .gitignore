@@ -1,0 +1,8 @@
+ionia-nodejs/app/.pnpm-store/
+ionia-nodejs/app/node_modules/
+ionia-nodejs/docker-compose.yml
+ionia/docker-compose.yml
+traefik/docker-compose.yml
+ionia-nodejs/docker-compose.yml
+ionia/api/Dockerfile
+ionia-nodejs/Dockerfile
