@@ -8,6 +8,6 @@ deploy:
     - echo "$CI_SSH_PRIVATE_KEY" > ~/.ssh/gitlab_rsa
     - chmod 600 ~/.ssh/gitlab_rsa
     - ssh-keyscan -H 50.16.189.58>> ~/.ssh/known_hosts
-    - ssh -i ~/.ssh/gitlab_rsa ubuntu@50.16.189.58 "cd projects/ionia && git pull"
+    - ssh -i ~/.ssh/gitlab_rsa ubuntu@50.16.189.58 "cd projects/ionia && git pull && chown -R www-data:www-data /var/www/html/storage && chown -R www-data:www-data /var/www/html/bootstrap/cache"
   only:
     - master
