@@ -60,20 +60,14 @@ RUN composer install && composer require  web3p/web3.php
 
 # Configure entry point script
 RUN echo '#!/bin/bash\n\
-env=`printenv C_IDP_USE`\n\
+env=printenv C_IDP_USE\n\
 rm -f /run/apache2/apache2.pid\n\
 cron \n\
-apache2-foreground\
-ServerName ionia-finance.com' > /root/dockerEntryPoint
-
+apache2-foreground' > /root/dockerEntryPoint
 
 # Change ownership and permissions for the project folder and entry point script
 RUN chown -fR www-data:www-data /var/www && \
     chmod 777 /root/dockerEntryPoint
-
-    # Set permissions for Laravel directories
-RUN chmod -R 775 /var/www/html/storage /var/www/html/bootstrap/cache \
-&& chown -R www-data:www-data /var/www/html
 
 # Expose HTTP and HTTPS ports
 EXPOSE 80 443
