@@ -219,7 +219,7 @@ async function bridgeETHStargate({
         // Convert the amount to BigNumber
         const amountLD = ethers.utils.parseEther(amount.toString()); // Full amount in Wei
         const value = amountLD.add(nativeFee); // Add fee to the total value sent
-        const minAmountLD = amountLD.mul(995).div(1000); // Allow 2% slippage
+        const minAmountLD = amountLD.mul(995).div(1000); // Allow 0.5% slippage
         const gasPrice = ethers.utils.parseUnits("0.0011", "gwei");
         const gasLimit = ethers.BigNumber.from("500000");
         console.log("bridge simulation")
