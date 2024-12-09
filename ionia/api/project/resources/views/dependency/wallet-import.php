@@ -1,7 +1,7 @@
 <style>
     /* Custom Card Styling */
     .custom-card-wallet-import {
-        background-color: #1e1e2d;
+        background-color: #1F305E;
         border-radius: 20px;
         padding: 20px;
         box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);

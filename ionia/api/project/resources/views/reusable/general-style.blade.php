@@ -3,7 +3,7 @@
     <style>
     /* Global Background Color */
     body {
-        background-color: #1F305E;
+        background-color: #1e1e2d;
         color: #fff;
         font-family: Arial, sans-serif;
     }

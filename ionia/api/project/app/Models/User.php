@@ -31,15 +31,6 @@ class User extends Authenticatable
         'created_at',
     ];
 
-    protected $hidden = [
-        'password',
-    ];
-
-    public function setPasswordAttribute($value)
-    {
-        $this->attributes['password'] = Hash::make($value);
-    }
-
     public function wallets():HasMany
     {
         return $this->HasMany(Wallet::class);

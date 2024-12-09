@@ -1,6 +1,6 @@
 <style>
     .custom-card-display-list {
-        background-color: #1e1e2d;
+        background-color: #1F305E;
         border-radius: 10px;
         padding: 20px;
         box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
@@ -30,18 +30,16 @@
     }
 
     .custom-table {
-        color: #e0e0e6;
         table-layout: auto;
         width: 100%;
     }
 
     .custom-table th {
-        background-color: #2c2c3a;
         white-space: nowrap;
     }
 
     .custom-table td {
-        background-color: #292933;
+        background-color: #253c7a;
         white-space: nowrap;
         word-wrap: break-word;
     }

@@ -15,7 +15,7 @@
         <h2 class="custom-heading mt-4 text-left">Wallet Manager</h2>
 
         <!-- Wallet Actions Section -->
-        <div class="card custom-card mt-5 p-4 text-black-50">
+        <div class="custom-card">
         <div id="walletList"></div>
         <button class="btn custom-btn" onclick="apiRequest('/api/wallet/create', 'POST').then(() => listRefreshCallbacks['walletList']())">Generate Wallet</button>
 
