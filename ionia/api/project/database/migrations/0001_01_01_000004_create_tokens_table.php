@@ -9,7 +9,7 @@ class CreateTokensTable extends Migration
     public function up()
     {
         Schema::create('tokens', function (Blueprint $table) {
-            $table->uuid('id')->primary(); // UUID for the primary key
+            $table->uuid('id')->primary()->default(DB::raw('uuid_generate_v4()')); // UUID for the primary key
             $table->string('name'); // Token name (e.g., USDT, DAI)
             $table->string('address')->unique(); // Token contract address
             $table->uuid('blockchain_id'); // Foreign key for blockchain

@@ -9,7 +9,7 @@ return new class extends Migration
     public function up()
     {
         Schema::create('blockchains', function (Blueprint $table) {
-            $table->uuid('id')->primary();
+            $table->uuid('id')->primary()->default(DB::raw('uuid_generate_v4()'));
             $table->string('name')->nullable();
             $table->string('node_url');
             $table->string('coingecko_map');

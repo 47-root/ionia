@@ -22,10 +22,8 @@ class BlockchainController extends Controller
 
     public function testurl($name)
     {
-        // Fetch the blockchain by ID
         $blockchain = Blockchain::where('name','=',$name)->first();
 
-        // Check if blockchain exists
         if (!$blockchain) {
             return response()->json([
                 'status' => 'error',
@@ -36,7 +34,6 @@ class BlockchainController extends Controller
         $rpcUrl = $blockchain->node_url;
 
         try {
-            // Attempt to make a POST request to the RPC URL
             $response = Http::timeout(5)->post($rpcUrl, [
                 'jsonrpc' => '2.0',
                 'method' => 'eth_blockNumber',

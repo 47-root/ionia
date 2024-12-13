@@ -8,6 +8,7 @@ use App\Http\Traits\Uuid;
 class Blockchain extends Model
 {
     use Uuid;
+
     protected $fillable = [
         'id',
         'name',

@@ -3,17 +3,12 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use Web3\Contract;
-use Web3\Web3;
 use Illuminate\Support\Facades\Auth;
 use App\Helpers\Form;
 
 use App\Models\Wallet;
 use App\Models\Token;
 use App\Models\Blockchain;
-use Web3\Utils;
-use Web3p\EthereumTx\Transaction;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Http;
 
 class SwapController extends Controller
@@ -32,12 +27,11 @@ class SwapController extends Controller
                 $txCost = $matches[2];
                 $overshot = $matches[3];
 
-                // Format the user-friendly message
                 $userFriendlyMessage = sprintf(
                     'Insufficient funds. Your balance is %f ETH, but the transaction requires %f ETH (short by %f ETH).',
-                    $balance / 1e18, // Convert balance from Wei to ETH
-                    $txCost / 1e18,  // Convert transaction cost from Wei to ETH
-                    $overshot / 1e18 // Convert overshot from Wei to ETH
+                    $balance / 1e18,
+                    $txCost / 1e18,
+                    $overshot / 1e18
                 );
             } else {
                 $userFriendlyMessage = 'Insufficient funds for the transaction.';
@@ -55,7 +49,6 @@ class SwapController extends Controller
         $form = new Form($request, 'swap.swap');
         $user_id = Auth::id();
 
-        // Fetch wallets for the user and populate the form
         $wallets = Wallet::where('user_id', '=', $user_id)->get();
         $wallet = $wallets->first();
         $form->change('wallet', 'values', $wallets);
@@ -188,10 +181,8 @@ class SwapController extends Controller
     public function ping()
     {
         try {
-            // Replace 'nodejs-api' with your Node.js container name
             $response = Http::get('http://ionia-nodejs:3000/');
 
-            // Return the response from Node.js API
             return $response->body();
         } catch (\Exception $e) {
             return 'Error: ' . $e->getMessage();

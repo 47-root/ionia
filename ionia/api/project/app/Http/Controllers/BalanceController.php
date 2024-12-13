@@ -16,18 +16,15 @@ class BalanceController extends Controller
         $form = new Form($request, 'balance.getBalance');
         $user_id = Auth::id();
 
-        // Fetch wallets for the user and populate the form
         $wallets = Wallet::where('user_id', '=', $user_id)->get();
         $wallet = $wallets->first();
         $form->change('wallet', 'values', $wallets);
         $form->change('wallet', 'value', $wallet);
 
-        // Validate the form and proceed if valid
         if ($form->validate()->isValid() && $form->save()) {
             $blockchain_ids = $form->get('blockchain');
             $wallet_id = $form->get('wallet');
 
-            // Fetch the wallet once, outside the loop
             $wallet = Wallet::find($wallet_id);
             if (!$wallet) {
                 return response()->json([

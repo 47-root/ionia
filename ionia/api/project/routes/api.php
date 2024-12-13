@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\BalanceController;
 use App\Http\Controllers\CoingeckoController;
+use App\Http\Controllers\ScheduleController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\UserController;
@@ -15,6 +16,7 @@ Route::post('/create', [AuthController::class, 'create']);
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
 Route::get('/users', [AuthController::class, 'getUsers']);
+
 //protected routes test
 Route::middleware('auth:api')->get('/me', [AuthController::class, 'me']);
 Route::middleware('auth:api')->post('/logout', [AuthController::class, 'logout']);
@@ -34,4 +36,7 @@ Route::middleware(['auth:api'])->group(function () {
     Route::post('/tokens/list',[CoingeckoController::class,'listTokens']);
     Route::post('/swap/eth',[SwapController::class,'swapETH']);
     Route::get('/nodejs/test',[SwapController::class,'ping']);
+    Route::post('/schedule/create',[ScheduleController::class, 'create']);
+    Route::get('/schedule/list',[ScheduleController::class, 'list']);
+    Route::get('/schedule/get/{schedule_id}',[ScheduleController::class, 'get'])->whereUuid('scheudle_id');
 });
