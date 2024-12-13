@@ -16,7 +16,6 @@ class CreateTokensTable extends Migration
             $table->timestamps(); // Created at and updated at
             $table->string('icon_url')->nullable();
             $table->decimal('conversion', 16, 8)->nullable();
-            // Define foreign key constraint
             $table->foreign('blockchain_id')->references('id')->on('blockchains')->onDelete('cascade');
 
         });

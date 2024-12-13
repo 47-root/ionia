@@ -21,7 +21,6 @@ class CreateScheduleItemsTable extends Migration
             $table->timestamp('execute_at');
             $table->timestamp('executed_at');
             $table->foreign('schedule_id')->references('id')->on('schedules')->onDelete('cascade');
-
         });
     }
 
