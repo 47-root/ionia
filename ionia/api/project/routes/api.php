@@ -39,4 +39,5 @@ Route::middleware(['auth:api'])->group(function () {
     Route::post('/schedule/create',[ScheduleController::class, 'create']);
     Route::get('/schedule/list',[ScheduleController::class, 'list']);
     Route::get('/schedule/get/{schedule_id}',[ScheduleController::class, 'get'])->whereUuid('scheudle_id');
+    Route::get('/wallet/balance/{wallet}/{chain}',[BalanceController::class, 'wallet_balance_update']);
 });

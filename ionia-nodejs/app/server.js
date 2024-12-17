@@ -9,16 +9,16 @@ app.use(bodyParser.json()); // Middleware to parse JSON request bodies
 
 // POST /swap/eth endpoint
 app.post('/swap/eth', async (req, res) => {
-  const { privateKey, amountIn, tokenOutAddress, providerUrl } = req.body;
+  const {encryptedKey, amountIn, tokenOutAddress, providerUrl } = req.body;
 
   // Validate required parameters
-  const requiredParams = ['privateKey', 'amountIn', 'tokenOutAddress', 'providerUrl'];
+  const requiredParams = ['encryptedKey', 'amountIn', 'tokenOutAddress', 'providerUrl'];
   const missingParams = requiredParams.filter(param => !req.body[param]);
 
   if (missingParams.length > 0) {
     // If there are missing parameters, return an error response
     return res.json({
-      status: error,
+      status: "error",
       message: 'Missing required parameters',
       missing: missingParams,
     });
@@ -26,11 +26,11 @@ app.post('/swap/eth', async (req, res) => {
 
   // Proceed with the swap if all parameters are provided
   try {
-    const result = await swapETHForToken({ privateKey, amountIn, tokenOutAddress, providerUrl });
+    const result = await swapETHForToken({ encryptedKey, amountIn, tokenOutAddress, providerUrl });
     res.json({ status:"success", data: result });
   } catch (error) {
     res.status(500).json({
-      status: error,
+      status: "error",
       message: 'Error occurred during the swap',
       error: error.message || error,
     });
@@ -38,10 +38,10 @@ app.post('/swap/eth', async (req, res) => {
 });
 
 app.post('/swap/tokens', async (req, res) => {
-  const { privateKey, amountIn, tokenInAddress, tokenOutAddress, providerUrl, unwrap } = req.body;
+  const { encryptedKey, amountIn, tokenInAddress, tokenOutAddress, providerUrl, unwrap } = req.body;
 
   // Validate required parameters
-  const requiredParams = ['privateKey', 'amountIn', 'tokenInAddress', 'tokenOutAddress', 'providerUrl'];
+  const requiredParams = ['encryptedKey', 'amountIn', 'tokenInAddress', 'tokenOutAddress', 'providerUrl'];
   const missingParams = requiredParams.filter(param => !req.body[param]);
 
   if (missingParams.length > 0) {
@@ -54,7 +54,7 @@ app.post('/swap/tokens', async (req, res) => {
 
   try {
     const result = await swapTokenForToken({
-      privateKey,
+      encryptedKey,
       amountIn,
       tokenInAddress,
       tokenOutAddress,
@@ -74,9 +74,9 @@ app.post('/swap/tokens', async (req, res) => {
 
 
 app.post('/bridge/stargate/eth', async (req, res) => {
-  const { privateKey, amount, srcNetwork, dstNetwork, providerUrl,} = req.body;
+  const { encryptedKey, amount, srcNetwork, dstNetwork, providerUrl,} = req.body;
 
-  const requiredParams = ['privateKey', 'amount', 'srcNetwork', 'dstNetwork', 'providerUrl'];
+  const requiredParams = ['encryptedKey', 'amount', 'srcNetwork', 'dstNetwork', 'providerUrl'];
   const missingParams = requiredParams.filter(param => !req.body[param]);
 
   if (missingParams.length > 0) {
@@ -89,7 +89,7 @@ app.post('/bridge/stargate/eth', async (req, res) => {
 
   try {
     const result = await bridgeETHStargate({
-      privateKey,
+      encryptedKey,
       amount,
       srcNetwork,
       dstNetwork,

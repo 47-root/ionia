@@ -13,7 +13,8 @@ class ScheduleItem extends Model
     protected $fillable = [
         'id',
         'schedule_id',
-        'wallet',
+        'wallet_id',
+        'amount',
         'token_in',
         'token_out',
         'blockchain_in',
@@ -21,7 +22,8 @@ class ScheduleItem extends Model
         'operation',
         'operation_via',
         'execute_at',
-        'executed_at'
+        'executed_at',
+        'status'
     ];
     public function scheudle():BelongsTo
     {

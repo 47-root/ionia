@@ -8,6 +8,8 @@ use kornrunner\Keccak;
 use Elliptic\EC;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Crypt;
+
 //use Illuminate\Support\Facades\Crypt;
 
 
@@ -35,8 +37,7 @@ class WalletController extends Controller
             'name' => 'wallet',
             'address' => $checksummedAddress,
             'user_id' => $user_id,
-            'private_key' => $privateKey
-
+            'private_key' => Crypt::encrypt($privateKey)
         ]);
 
         return [
@@ -136,7 +137,7 @@ class WalletController extends Controller
                 'name' => $name,
                 'address' => $checksummedAddress,
                 'user_id' => $user_id,
-                'private_key' => $privateKey,
+                'private_key' => Crypt::encrypt($privateKey),
             ]);
 
             return response()->json([

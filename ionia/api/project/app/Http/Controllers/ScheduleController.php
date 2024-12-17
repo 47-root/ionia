@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 use App\Models\Schedule;
 use App\Models\ScheduleItem;
+use App\Helpers\Form;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
@@ -33,6 +34,11 @@ class ScheduleController extends Controller
         $schedule = Schedule::where('user_id',"=",$user_id)->first();
         $schedule_items = $schedule->schedule_items;
         return ['schedule' => $schedule, 'schedule_items' => $schedule_items];
+    }
+
+    public function add_items(Request $request)
+    {
+        $form = new Form($request, 'schedule.schedule');
     }
 
 }

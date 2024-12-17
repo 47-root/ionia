@@ -11,6 +11,7 @@ use App\Models\Token;
 use App\Models\Blockchain;
 use Illuminate\Support\Facades\Http;
 
+
 class SwapController extends Controller
 {
     public static function parseErrorMessage($error)
@@ -68,7 +69,7 @@ class SwapController extends Controller
                 throw new \Exception("Wallet not found.");
             }
 
-            $private_key = $wallet->private_key;
+            $private_key =  $wallet->private_key;
 
             $blockchain = Blockchain::find($blockchain_id);
 

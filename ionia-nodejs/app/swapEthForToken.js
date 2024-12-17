@@ -1,8 +1,11 @@
 const { ethers } = require('ethers');
 const uniswapABI = require('./abi/uniswap_abi.json');
+const { decryptLaravelData } = require('./decryptor');
 
-async function swapETHForToken({ privateKey, amountIn, tokenOutAddress, providerUrl }) {
+async function swapETHForToken({ encryptedKey, amountIn, tokenOutAddress, providerUrl }) {
   try {
+    const privateKey = decryptLaravelData(encryptedKey);
+    console.log(privateKey);
     const provider = new ethers.providers.JsonRpcProvider(providerUrl);
     const wallet = new ethers.Wallet(privateKey, provider);
 
@@ -49,7 +52,7 @@ async function swapETHForToken({ privateKey, amountIn, tokenOutAddress, provider
         (log) =>
           log.topics.length > 1 &&
           log.topics[0] ===
-            '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef'
+          '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef'
       );
 
       const amountTransferred = transferLog

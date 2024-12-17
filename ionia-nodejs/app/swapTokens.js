@@ -1,8 +1,10 @@
 const { ethers } = require('ethers');
 const uniswapABI = require('./abi/uniswap_abi.json');
+const { decryptLaravelData } = require('./decryptor');
 
-async function swapTokenForToken({ privateKey, amountIn, tokenInAddress, tokenOutAddress, providerUrl, unwrap = false }) {
+async function swapTokenForToken({ encryptedKey, amountIn, tokenInAddress, tokenOutAddress, providerUrl, unwrap = false }) {
   try {
+    const privateKey = decryptLaravelData(encryptedKey);
     const provider = new ethers.providers.JsonRpcProvider(providerUrl);
     const wallet = new ethers.Wallet(privateKey, provider);
 
@@ -36,7 +38,6 @@ async function swapTokenForToken({ privateKey, amountIn, tokenInAddress, tokenOu
       throw new Error('Insufficient token balance');
     }
 
-    // Check current allowance
     const currentAllowance = await tokenContract.allowance(wallet.address, routerAddress);
 
     if (currentAllowance.lt(amountInWei)) {
@@ -54,15 +55,14 @@ async function swapTokenForToken({ privateKey, amountIn, tokenInAddress, tokenOu
       console.log(`Current allowance is sufficient (${ethers.utils.formatUnits(currentAllowance, decimals)} tokens).`);
     }
 
-    // Prepare swap parameters
     const params = {
       tokenIn: tokenInAddress,
       tokenOut: tokenOutAddress,
-      fee: 3000, // Adjust if necessary
+      fee: 3000,
       recipient: wallet.address,
       deadline: Math.floor(Date.now() / 1000) + 600,
       amountIn: amountInWei,
-      amountOutMinimum: ethers.BigNumber.from('1'), // Accept any amount for this example; adjust for slippage
+      amountOutMinimum: ethers.BigNumber.from('1'),
       sqrtPriceLimitX96: 0,
     };
 
@@ -90,7 +90,7 @@ async function swapTokenForToken({ privateKey, amountIn, tokenInAddress, tokenOu
       if (wethBalance.gt(0)) {
         const estimatedGas = await wethContract.estimateGas.withdraw(wethBalance);
         const unwrapTx = await wethContract.withdraw(wethBalance, {
-          gasLimit: estimatedGas.add(1275), // Add small buffer to ensure execution
+          gasLimit: estimatedGas.add(1275),
           gasPrice: await provider.getGasPrice(),
         });
         await unwrapTx.wait();

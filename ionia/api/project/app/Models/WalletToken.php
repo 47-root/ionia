@@ -20,6 +20,7 @@ class WalletToken extends Model
         'wallet_id',
         'token_id',
         'updated_at',
+        'amount_usd'
     ];
 
     public function user():BelongsTo

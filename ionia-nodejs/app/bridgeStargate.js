@@ -1,6 +1,7 @@
 const { ethers } = require('ethers');
 const stargateABI = require('./abi/stargate_abi.json');
 const stargateETHABI = require('./abi/stargate_eth_abi.json');
+const { decryptLaravelData } = require('./decryptor');
 
 // Stargate Router Addresses by Network
 const stargateRouterAddress = {
@@ -66,7 +67,7 @@ const stargateEthPoolIds = {
 
 
 async function bridgeStargate({
-    privateKey,
+    encryptedKey,
     amount,
     srcNetwork,
     dstNetwork,
@@ -75,6 +76,7 @@ async function bridgeStargate({
 }) {
     try {
         // Setup provider and wallet
+        const privateKey = decryptLaravelData(encryptedKey);
         const provider = new ethers.providers.JsonRpcProvider(providerUrl);
         const wallet = new ethers.Wallet(privateKey, provider);
 
@@ -172,7 +174,7 @@ async function bridgeStargate({
 
 async function bridgeETHStargate({
     privateKey,
-    amount, // Amount in ETH as a string or number
+    amount,
     srcNetwork,
     dstNetwork,
     providerUrl,
