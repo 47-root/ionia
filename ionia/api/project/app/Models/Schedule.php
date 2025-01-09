@@ -12,9 +12,12 @@ class Schedule extends Model
 
     protected $fillable = [
         'name',
-        'user_id'
+        'user_id',
+        'is_running',
+        'created_at',
+        'updated_at'
     ];
-    public function scheudle_items():HasMany
+    public function schedule_items():HasMany
     {
         return $this->HasMany(ScheduleItem::class);
     }

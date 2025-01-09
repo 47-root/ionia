@@ -10,10 +10,6 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Crypt;
 
-//use Illuminate\Support\Facades\Crypt;
-
-
-
 class WalletController extends Controller
 {
     // Generate a new Ethereum-compatible wallet
@@ -47,7 +43,6 @@ class WalletController extends Controller
         ];
     }
 
-    // Convert Ethereum address to checksum format (mimicking Web3.toChecksumAddress)
     private function toChecksumAddress($address)
     {
         $address = strtolower(str_replace('0x', '', $address));
@@ -153,5 +148,8 @@ class WalletController extends Controller
                 'message' => 'Invalid private key: ' . $e->getMessage()
             ], 400);
         }
+    }
+    public function update(Request $request, $wallet_id): void{
+        $form = new Form($request, 'wallet.wallet');
     }
 }

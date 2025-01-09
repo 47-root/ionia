@@ -18,5 +18,6 @@ Route::middleware(['auth:web'])->group(function () {
     Route::view('/profile', 'profile');
     Route::view('/dashboard', 'dashboard');
     Route::view('/swap', 'swap');
+    Route::view('/schedule', 'schedule');
     Route::view('/wallet-manager', 'manager.wallet-manager');
 });

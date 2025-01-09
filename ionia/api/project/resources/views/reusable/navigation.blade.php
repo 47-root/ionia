@@ -3,7 +3,7 @@
     <a href="/wallet-manager" class="nav-link {{ request()->is('wallet-manager') ? 'active' : '' }}">Wallets</a>
     <a href="/home" class="nav-link {{ request()->is('home') ? 'active' : '' }}">Home</a>
     <a href="/login" class="nav-link {{ request()->is('login') ? 'active' : '' }}">Login</a>
-    <a href="/swap" class="nav-link {{ request()->is('swap') ? 'active' : '' }}">Swap</a>
+    <a href="/schedule" class="nav-link {{ request()->is('schedule') ? 'active' : '' }}">Schedule</a>
 </div>
 
 <style>

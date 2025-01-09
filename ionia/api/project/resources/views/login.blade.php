@@ -30,8 +30,8 @@
         .login-card {
             background: #ffffff;
             width: 360px;
-            padding: 2rem;
-            border-radius: 8px;
+            padding: 3rem;
+            border-radius: 10px;
             box-shadow: 0 8px 20px rgba(0,0,0,0.08);
         }
 

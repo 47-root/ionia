@@ -1,17 +1,7 @@
 <?php
 return
 [
-    [
-        'name' => 'schedule_id',
-        'type' => 'select',
-        'value' => '',
-        'mandatory' => true,
-        'display' => true,
-        'disabled' => false,
-        'errors' => null,
-        'values' => [],
-        'validation' => []
-    ],
+
     [
         'name' => 'wallet',
         'type' => 'select',
@@ -23,6 +13,7 @@ return
         'errors' => null,
         'validation' => []
     ],
+
     [
         'name' => 'amount',
         'type' => 'text',
@@ -34,6 +25,7 @@ return
         'errors' => null,
         'validation' => []
     ],
+
     [
         'name' => 'token_in',
         'type' => 'select',
@@ -45,6 +37,7 @@ return
         'errors' => null,
         'validation' => []
     ],
+
     [
         'name' => 'token_out',
         'type' => 'select',
@@ -56,6 +49,7 @@ return
         'errors' => null,
         'validation' => []
     ],
+
     [
         'name' => 'blockchain_in',
         'type' => 'select',
@@ -67,6 +61,7 @@ return
         'errors' => null,
         'validation' => []
     ],
+
     [
         'name' => 'blockchain_out',
         'type' => 'select',
@@ -78,6 +73,7 @@ return
         'errors' => null,
         'validation' => []
     ],
+
     [
         'name' => 'operation',
         'type' => 'select',
@@ -89,6 +85,7 @@ return
         'errors' => null,
         'validation' => []
     ],
+
     [
         'name' => 'operation_via',
         'type' => 'select',
@@ -100,6 +97,7 @@ return
         'errors' => null,
         'validation' => []
     ],
+
     [
         'name' => 'execute_at',
         'type' => 'timestamp',
@@ -112,5 +110,16 @@ return
         'validation' => []
     ],
 
+    [
+        'name' => 'amount_usd',
+        'type' => 'text',
+        'value' => '',
+        'values' => [],
+        'mandatory' => false,
+        'display' => true,
+        'disabled' => false,
+        'errors' => null,
+        'validation' => []
+    ],
 
 ];

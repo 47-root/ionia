@@ -3,7 +3,8 @@ const bodyParser = require('body-parser');
 const swapETHForToken = require('./swapEthForToken');
 const swapTokenForToken = require('./swapTokens');
 const bridgeETHStargate = require('./bridgeStargate');
-
+const getGasPrice = require('./test');
+//test
 const app = express();
 app.use(bodyParser.json()); // Middleware to parse JSON request bodies
 
@@ -32,6 +33,34 @@ app.post('/swap/eth', async (req, res) => {
     res.status(500).json({
       status: "error",
       message: 'Error occurred during the swap',
+      error: error.message || error,
+    });
+  }
+});
+app.post('/random/test', async (req, res) => {
+  const {providerUrl } = req.body;
+
+  // Validate required parameters
+  const requiredParams = ['providerUrl'];
+  const missingParams = requiredParams.filter(param => !req.body[param]);
+
+  if (missingParams.length > 0) {
+    // If there are missing parameters, return an error response
+    return res.json({
+      status: "error",
+      message: 'Missing required parameters',
+      missing: missingParams,
+    });
+  }
+
+  // Proceed with the swap if all parameters are provided
+  try {
+    const result = await getGasPrice({ providerUrl });
+    res.json({ status:"success", data: result });
+  } catch (error) {
+    res.status(500).json({
+      status: "error",
+      message: 'Error occurred during test',
       error: error.message || error,
     });
   }

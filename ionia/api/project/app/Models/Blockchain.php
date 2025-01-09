@@ -5,6 +5,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use App\Http\Traits\Uuid;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 class Blockchain extends Model
 {
     use Uuid;
@@ -14,4 +15,9 @@ class Blockchain extends Model
         'name',
         'node_url',
     ];
+
+    public function token():HasMany
+    {
+        return $this->HasMany(Token::class);
+    }
 }

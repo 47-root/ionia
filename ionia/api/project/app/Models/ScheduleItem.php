@@ -15,18 +15,45 @@ class ScheduleItem extends Model
         'schedule_id',
         'wallet_id',
         'amount',
-        'token_in',
-        'token_out',
-        'blockchain_in',
-        'blockchain_out',
+        'amount_usd',
+        'token_in_id',
+        'token_out_id',
+        'blockchain_in_id',
+        'blockchain_out_id',
         'operation',
         'operation_via',
         'execute_at',
         'executed_at',
-        'status'
+        'status',
+        'job_id'
     ];
-    public function scheudle():BelongsTo
+    public function scheudle(): BelongsTo
     {
         return $this->belongsTo(Schedule::class);
     }
+    public function wallet()
+    {
+        return $this->belongsTo(Wallet::class);
+    }
+
+    public function token_in()
+    {
+        return $this->belongsTo(Token::class);
+    }
+
+    public function token_out()
+    {
+        return $this->belongsTo(Token::class);
+    }
+
+    public function blockchain_in()
+    {
+        return $this->belongsTo(Blockchain::class);
+    }
+
+    public function blockchain_out()
+    {
+        return $this->belongsTo(Blockchain::class);
+    }
+
 }

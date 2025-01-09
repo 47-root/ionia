@@ -46,14 +46,12 @@ class BalanceController extends Controller
                 foreach ($blockchain_ids as $blockchain_id) {
                     $blockchain = Blockchain::find($blockchain_id);
 
-                    // Skip if the blockchain is not found
                     if (!$blockchain)
                         continue;
 
                     $nodeUrl = $blockchain->node_url;
 
                     try {
-                        // Send the request to the blockchain node
                         $response = Http::post($nodeUrl, [
                             'jsonrpc' => '2.0',
                             'method' => 'eth_getBalance',
@@ -124,12 +122,15 @@ class BalanceController extends Controller
                 'name' => $ntoken['symbol'],
                 'address' => $ntoken['token_address'],
                 'decimals' => $ntoken['decimals'],
+                'conversion' => $ntoken['usd_price'],
             ]);
 
             $token_id = $token->id;
             $existingTokens[$ntoken['symbol']] = $token_id;
         } else {
             $token_id = $existingTokens[$ntoken['symbol']];
+            $update_token = Token::find($token_id);
+            $update_token->update(['conversion' => $ntoken['usd_price']]);
         }
         WalletToken::updateOrCreate(
             [

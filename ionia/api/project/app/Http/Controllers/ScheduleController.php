@@ -2,13 +2,24 @@
 
 namespace App\Http\Controllers;
 use App\Models\Schedule;
+use App\Models\Token;
+use App\Models\WalletToken;
+use App\Models\Wallet;
+use App\Models\Blockchain;
 use App\Models\ScheduleItem;
 use App\Helpers\Form;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
-class ScheduleController extends Controller
+use App\Jobs\RunScheduleJob;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Queue;
+use Symfony\Component\Process\Process;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 
+
+class ScheduleController extends Controller
 {
 
     public function create(Request $request)
@@ -17,28 +28,482 @@ class ScheduleController extends Controller
         $name = $request->get('name');
         $schedule_id = Schedule::insertGetId([
             'user_id' => $user_id,
-            'name' => $name ?? ('Schedule'. " " . Carbon::now()),
+            'name' => $name ?? ('Schedule' . " " . Carbon::now()),
             'created_at' => Carbon::now()
         ]);
-        return ['schedule created successfully',$schedule_id];
+        return ['schedule created successfully', $schedule_id];
     }
+
     public function list(Request $request)
     {
         $user_id = Auth::id();
-        $schedules = Schedule::where('user_id',"=",$user_id)->get();
+        $schedules = Schedule::where('user_id', "=", $user_id)->get();
         return $schedules;
     }
+
     public function get(Request $reuqest, $schedule_id)
     {
         $user_id = Auth::id();
-        $schedule = Schedule::where('user_id',"=",$user_id)->first();
+        $schedule = Schedule::where('user_id', "=", $user_id)->first();
         $schedule_items = $schedule->schedule_items;
         return ['schedule' => $schedule, 'schedule_items' => $schedule_items];
     }
 
-    public function add_items(Request $request)
+    public function item_list(Request $request, $schedule_id)
+    {
+        $schedule = Schedule::with([
+            'schedule_items.token_in',
+            'schedule_items.token_out',
+            'schedule_items.wallet',
+            'schedule_items.blockchain_in',
+            'schedule_items.blockchain_out'
+        ])->where('id', $schedule_id)->first();
+
+        if (!$schedule) {
+            return response()->json(['message' => 'Schedule not found'], 404);
+        }
+
+        $items = $schedule->schedule_items->map(function ($item) {
+            return [
+                'id' => $item->id,
+                'wallet' => $item->wallet->name ?? 'N/A',
+                'token_in' => $item->token_in->name ?? 'N/A',
+                'token_out' => $item->token_out->name ?? 'N/A',
+                'blockchain_in' => $item->blockchain_in->name ?? 'N/A',
+                'blockchain_out' => $item->blockchain_out->name ?? 'N/A',
+                'operation' => $item->operation,
+                'operation_via' => $item->operation_via,
+                'execute_at' => $item->execute_at,
+                'executed_at' => $item->executed_at,
+                'status' => $item->status,
+                'amount' => $item->amount_usd
+            ];
+        });
+
+        return response()->json($items);
+    }
+
+    public function add_blank(Request $request, $schedule_id)
     {
         $form = new Form($request, 'schedule.schedule');
+        if ($form->validate()->isValid() && $form->save()) {
+            $schedule_item_id = Schedule::insertGetId([
+                'schedule_id' => $schedule_id,
+                'created_at' => Carbon::now()
+            ]);
+            $form->addFields(["status" => "success", "message" => "item added succesfully", $schedule_item_id]);
+        }
+        return $form->output();
+    }
+
+    public function generate_random(Request $request, $schedule_id)
+    {
+        $wallet_id = $request->input('wallet_id');
+        $transaction_count = $request->input('transaction_count', 5);
+        $timestamp_until = $request->input('timestamp_until');
+        $swap_all_threshold = $request->input('swap_all_threshold');
+        $eth_threshold = $request->input('eth_threshold');
+        $wallet_tokens = WalletToken::where('wallet_id', $wallet_id)->get()->keyBy('token_id');
+        $token_conversions = Token::pluck('conversion', 'id');
+        $blockchains = Blockchain::pluck('id')->toArray();
+
+        $all_tokens = Token::all()->groupBy('blockchain_id');
+        $balances_by_blockchain = $all_tokens->map(function ($tokens, $blockchain_id) use ($wallet_tokens) {
+            return $tokens->mapWithKeys(function ($token) use ($wallet_tokens) {
+                return [
+                    $token->id => [
+                        'name' => $token->name,
+                        'usd_balance' => (float) ($wallet_tokens[$token->id]->amount_usd ?? 0)
+                    ]
+                ];
+            });
+        });
+
+        $schedule_items = [];
+        $base_timestamp = Carbon::now();
+
+        $end_timestamp = Carbon::parse($timestamp_until);
+
+        if ($end_timestamp->isPast()) {
+            return response()->json(['message' => 'Timestamp must be in the future'], 400);
+        }
+
+        $remaining_seconds = $base_timestamp->diffInSeconds($end_timestamp, false);
+        $average_segment_size = max(300, (int) ($remaining_seconds / $transaction_count));
+
+        for ($i = 0; $i < $transaction_count; $i++) {
+            $valid_blockchains = $balances_by_blockchain->filter(function ($balances) {
+                return collect($balances)->contains(function ($token_data) {
+                    return $token_data['usd_balance'] > 0;
+                });
+            });
+
+            $blockchain_weights = $valid_blockchains->map(function ($balances) {
+                return collect($balances)->reduce(function ($carry, $token_data) {
+                    return $carry + $token_data['usd_balance'];
+                }, 0);
+            });
+
+            $total_weight = $blockchain_weights->sum();
+
+            $normalized_weights = $blockchain_weights->map(function ($weight) use ($total_weight) {
+                return $weight / $total_weight;
+            });
+
+            $selected_blockchain = $normalized_weights->keys()->random();
+
+            if (!$selected_blockchain) {
+                break;
+            }
+
+            $eth_token_data = $valid_blockchains[$selected_blockchain]
+                ->filter(function ($token_data) {
+                    return $token_data['name'] === 'ETH';
+                })->first();
+            $eth_token_id = array_key_first($valid_blockchains[$selected_blockchain]->where('name', 'ETH')->toArray());
+
+
+            $segment_size = rand((int) ($average_segment_size * 0.8), (int) ($average_segment_size * 1.2));
+            $base_timestamp = $base_timestamp->copy()->addSeconds(min($segment_size, $base_timestamp->diffInSeconds($end_timestamp, false)));
+
+            if ($eth_token_data['usd_balance'] < $eth_threshold) {
+                $non_eth_token_data = collect($valid_blockchains[$selected_blockchain])->filter(function ($token_data) {
+                    return $token_data['name'] !== 'ETH' && $token_data['usd_balance'] > 0;
+                });
+
+                if ($non_eth_token_data->isEmpty()) {
+                    continue;
+                }
+
+                $token_weights = $non_eth_token_data->map(function ($token_data) {
+                    return $token_data['usd_balance'];
+                });
+
+                $total_weight = $token_weights->sum();
+                $normalized_weights = $token_weights->map(function ($weight) use ($total_weight) {
+                    return $weight / $total_weight;
+                });
+
+                $token_in_id = $normalized_weights->keys()->random();
+                $selected_token_data = $non_eth_token_data->get($token_in_id);
+
+                $token_in_balance = $selected_token_data['usd_balance'];
+
+                $amount_usd = $token_in_balance * rand(20, 80) / 100;
+                $remaining_balance = $token_in_balance - $amount_usd;
+
+                if ($remaining_balance <= $swap_all_threshold || $amount_usd <= $swap_all_threshold) {
+                    $amount_usd_to_swap = $token_in_balance;
+                } else {
+                    $amount_usd_to_swap = $amount_usd;
+                }
+                $token_in = Token::find($token_in_id);
+                $amount = $amount_usd_to_swap / $token_in->conversion;
+
+                $token_out_id = $eth_token_id;
+                $schedule_items[] = [
+                    'schedule_id' => $schedule_id,
+                    'wallet_id' => $wallet_id,
+                    'token_in_id' => $token_in_id,
+                    'token_out_id' => $token_out_id,
+                    'blockchain_in_id' => $selected_blockchain,
+                    'blockchain_out_id' => $selected_blockchain,
+                    'operation' => 'swap',
+                    'operation_via' => 'uniswap',
+                    'execute_at' => $base_timestamp,
+                    'executed_at' => null,
+                    'status' => 'pending',
+                    'amount_usd' => $amount_usd_to_swap,
+                    'amount' => $amount
+                ];
+
+                $current_balance_in = $balances_by_blockchain[$selected_blockchain][$token_in_id]['usd_balance'];
+                $new_balance_in = $current_balance_in - $amount_usd_to_swap;
+
+                $balances_by_blockchain[$selected_blockchain][$token_in_id] = array_merge(
+                    $balances_by_blockchain[$selected_blockchain][$token_in_id],
+                    ['usd_balance' => $new_balance_in]
+                );
+
+                $current_balance_out = $balances_by_blockchain[$selected_blockchain][$token_out_id]['usd_balance'] ?? 0;
+                $new_balance_out = $current_balance_out + $amount_usd_to_swap;
+
+                $balances_by_blockchain[$selected_blockchain][$token_out_id] = array_merge(
+                    $balances_by_blockchain[$selected_blockchain][$token_out_id],
+                    ['usd_balance' => $new_balance_out]
+                );
+
+            } else {
+
+                $operation = rand(0, 1) ? 'swap' : 'bridge';
+                $operation_via = $operation === 'swap' ? 'uniswap' : 'stargate';
+                if ($operation === 'swap') {
+
+                    $token_in_candidates = $valid_blockchains[$selected_blockchain]->filter(function ($token_data) {
+                        return $token_data['usd_balance'] > 0;
+                    });
+
+                    $token_in_id = $token_in_candidates->keys()->random();
+                    $token_in_balance = $balances_by_blockchain[$selected_blockchain][$token_in_id]['usd_balance'];
+
+                    $token_out = $valid_blockchains[$selected_blockchain]->filter(function ($value, $key) use ($token_in_id) {
+                        return $key !== $token_in_id;
+                    });
+
+                    $token_out_id = $token_out->keys()->random();
+
+                    if ($token_in_id === $eth_token_id) {
+                        $amount_usd = $token_in_balance * rand(20, 80) / 100;
+                        $remaining_balance = $token_in_balance - $amount_usd;
+
+                        if ($remaining_balance <= $swap_all_threshold || $amount_usd <= $swap_all_threshold) {
+                            $amount_usd_to_swap = $token_in_balance * 0.6;
+                        } else {
+                            $amount_usd_to_swap = $amount_usd;
+                        }
+                    } else {
+                        $amount_usd = $token_in_balance * rand(20, 80) / 100;
+                        $remaining_balance = $token_in_balance - $amount_usd;
+
+                        if ($remaining_balance <= $swap_all_threshold || $amount_usd <= $swap_all_threshold) {
+                            $amount_usd_to_swap = $token_in_balance;
+                        } else {
+                            $amount_usd_to_swap = $amount_usd;
+                        }
+                    }
+                    $token_in = Token::find($token_in_id);
+                    $amount = $amount_usd_to_swap / $token_in->conversion;
+
+                    $schedule_items[] = [
+                        'schedule_id' => $schedule_id,
+                        'wallet_id' => $wallet_id,
+                        'token_in_id' => $token_in_id,
+                        'token_out_id' => $token_out_id,
+                        'blockchain_in_id' => $selected_blockchain,
+                        'blockchain_out_id' => $selected_blockchain,
+                        'operation' => 'swap',
+                        'operation_via' => $operation_via,
+                        'execute_at' => $base_timestamp,
+                        'executed_at' => null,
+                        'status' => 'pending',
+                        'amount_usd' => $amount_usd_to_swap,
+                        'amount' => $amount
+                    ];
+
+                    $current_balance_in = $balances_by_blockchain[$selected_blockchain][$token_in_id]['usd_balance'];
+                    $new_balance_in = $current_balance_in - $amount_usd_to_swap;
+
+                    $balances_by_blockchain[$selected_blockchain][$token_in_id] = array_merge(
+                        $balances_by_blockchain[$selected_blockchain][$token_in_id],
+                        ['usd_balance' => $new_balance_in]
+                    );
+
+                    $current_balance_out = $balances_by_blockchain[$selected_blockchain][$token_out_id]['usd_balance'] ?? 0;
+                    $new_balance_out = $current_balance_out + $amount_usd_to_swap;
+
+                    $balances_by_blockchain[$selected_blockchain][$token_out_id] = array_merge(
+                        $balances_by_blockchain[$selected_blockchain][$token_out_id],
+                        ['usd_balance' => $new_balance_out]
+                    );
+
+                } elseif ($operation === 'bridge') {
+                    $blockchain_out_id = collect($blockchains)
+                        ->filter(fn($id) => $id !== $selected_blockchain)
+                        ->random();
+
+                    $amount_usd = $eth_token_data['usd_balance'] * rand(20, 80) / 100;
+
+                    $eth_token_out_id = array_key_first($balances_by_blockchain[$blockchain_out_id]->where('name', 'ETH')->toArray());
+                    $token_in = Token::find($eth_token_id);
+                    $amount = $amount_usd / $token_in->conversion;
+                    $schedule_items[] = [
+                        'schedule_id' => $schedule_id,
+                        'wallet_id' => $wallet_id,
+                        'token_in_id' => $eth_token_id,
+                        'token_out_id' => $eth_token_id,
+                        'blockchain_in_id' => $selected_blockchain,
+                        'blockchain_out_id' => $blockchain_out_id,
+                        'operation' => 'bridge',
+                        'operation_via' => $operation_via,
+                        'execute_at' => $base_timestamp,
+                        'executed_at' => null,
+                        'status' => 'pending',
+                        'amount_usd' => $amount_usd,
+                        'amount' => $amount,
+                    ];
+
+                    $current_balance_in = $balances_by_blockchain[$selected_blockchain][$eth_token_id]['usd_balance'];
+                    $new_balance_in = $current_balance_in - $amount_usd;
+
+                    $balances_by_blockchain[$selected_blockchain][$eth_token_id] = array_merge(
+                        $balances_by_blockchain[$selected_blockchain][$eth_token_id],
+                        ['usd_balance' => $new_balance_in]
+                    );
+
+                    $current_balance_out = $balances_by_blockchain[$blockchain_out_id][$eth_token_out_id]['usd_balance'] ?? 0;
+                    $new_balance_out = $current_balance_out + $amount_usd;
+
+                    $balances_by_blockchain[$blockchain_out_id][$eth_token_out_id] = array_merge(
+                        $balances_by_blockchain[$blockchain_out_id][$eth_token_out_id] ?? ['name' => 'ETH', 'usd_balance' => 0],
+                        ['usd_balance' => $new_balance_out]
+                    );
+                }
+            }
+        }
+
+        ScheduleItem::insert($schedule_items);
+
+        return [
+            'status' => 'success',
+            'message' => count($schedule_items) . ' schedule items created successfully',
+            'schedule_id' => $schedule_id,
+        ];
+    }
+
+    public function run_schedule($schedule_id)
+    {
+        $schedule = Schedule::find($schedule_id);
+        $schedule->update(['is_running' => true]);
+        try {
+            $this->dispatchSchedule($schedule_id);
+
+            return response()->json([
+                'status' => 'success',
+                'message' => 'Schedule has been queued for execution.',
+            ]);
+        } catch (\Exception $e) {
+            Log::error("Error running schedule: " . $e->getMessage());
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Failed to queue the schedule. Please try again.',
+            ], 500);
+        }
+    }
+
+    public function dispatchSchedule($schedule_id)
+    {
+        $this->startOptimizedWorkerIfNotRunning();
+        RunScheduleJob::dispatch($schedule_id);
+    }
+
+    protected function startOptimizedWorkerIfNotRunning()
+    {
+        try {
+            Log::info("Checking if optimized worker is running...");
+
+            $process = new Process(['pgrep', '-fa', 'queue:optimized-worker']);
+            $process->run();
+
+            if (!$process->isSuccessful()) {
+                Log::info("Optimized worker not running. Attempting to start...");
+
+                $startProcess = Process::fromShellCommandline(
+                    'nohup /usr/bin/php /var/www/html/artisan queue:optimized-worker > /dev/null 2>&1 &'
+                );
+
+                $startProcess->setWorkingDirectory(base_path());
+                $startProcess->start();
+
+                sleep(1);
+
+                $recheckProcess = new Process(['pgrep', '-fa', 'queue:optimized-worker']);
+                $recheckProcess->run();
+
+                if ($recheckProcess->isSuccessful()) {
+                    Log::info("Optimized worker started successfully.");
+                } else {
+                    Log::error("Failed to start optimized worker. Please check logs and configuration.");
+                }
+            } else {
+                Log::info("Optimized worker already running.");
+            }
+        } catch (\Throwable $e) {
+            Log::error("Error while starting optimized worker: " . $e->getMessage());
+        }
+    }
+
+    public function cancel_schedule($schedule_id)
+    {
+        $scheduleItems = ScheduleItem::where('schedule_id', $schedule_id)->get();
+        $schedule = Schedule::find($schedule_id);
+        $schedule->update(['is_running' => false]);
+
+        foreach ($scheduleItems as $item) {
+            if ($item->job_id && $item->status == 'pending') {
+                DB::table('jobs')->where('id', $item->job_id)->delete();
+                $item->update(['job_id' => null]);
+            }
+        }
+
+        return response()->json(['status' => 'success', 'message' => 'Schedule stopped successfully.']);
+    }
+    public function get_schedule_state($schedule_id)
+    {
+        $schedule = Schedule::find($schedule_id);
+
+        if (!$schedule) {
+            return response()->json(['error' => 'Schedule not found'], 404);
+        }
+
+        return response()->json(['running' => $schedule->is_running]);
+    }
+
+    public function item_add($schedule_id)
+    {
+        $item_id = ScheduleItem::insertGetId([
+            'schedule_id' => $schedule_id,
+        ]);
+        return response()->json(["status" => "success", "message" => "item added", "id" => $item_id]);
+    }
+
+    public function item_update(Request $request, $item_id){
+        $form = new Form($request, 'schedule.schedule');
+        $item = ScheduleItem::find($item_id);
+        $user_id = Auth::Id();
+        $wallets = Wallet::where('user_id', '=', $user_id)->get();
+
+        $form->change('wallet', 'values', $wallets);
+        $form->change('wallet', 'value', $item->wallet);
+        $form->change('token_in', 'value', $item->token_in);
+        $form->change('token_out', 'value', $item->token_out);
+        $form->change('blockchain_in', 'value', $item->blockchain_in);
+        $form->change('blockchain_out', 'value', $item->blockchain_out);
+        $form->change('amount', 'value', $item->amount);
+        $form->change('amount_usd', 'value', $item->amount_usd);
+        $form->change('execute_at', 'value', $item->execute_at);
+
+        if($form->validate()->isValid() && $form->save() && $item){
+
+            $wallet = $form->get('wallet');
+            $blockchain_in = $form->get('blockchain_in');
+            $blockchain_out = $form->get('blockchain_out');
+            $token_in = $form->get('token_in');
+            $token_out = $form->get('token_out');
+            $amount = $form->get('amount');
+            $amount_usd = $form->get('amount_usd');
+            $execute_at = $form->get('execute_at');
+
+            $item->update([
+            'wallet' => $wallet,
+            'blockchain_in' => $blockchain_in,
+            'blockchain_out' => $blockchain_out,
+            'token_in' => $token_in,
+            'token_out' => $token_out,
+            'amount' => $amount,
+            'amount_usd' => $amount_usd,
+            'execute_at' => $execute_at,
+            ]);
+
+        }
+        return $form->output();
+    }
+
+    public function item_delete($schedule_item_id)
+    {
+        $item = ScheduleItem::find($schedule_item_id);
+        if ($item) {
+            $item->delete();
+        }
     }
 
 }

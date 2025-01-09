@@ -99,7 +99,7 @@ class SwapController extends Controller
                 try {
                     // Prepare data to send to Node.js API
                     $response = Http::post('http://ionia-nodejs:3000/swap/eth', [
-                        'privateKey' => $private_key,
+                        'encryptedKey' => $private_key,
                         'amountIn' => $amount_in,
                         'tokenOutAddress' => $token_out->address,
                         'providerUrl' => $web3Provider,

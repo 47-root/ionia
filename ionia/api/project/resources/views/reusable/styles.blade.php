@@ -37,15 +37,11 @@
         max-width: 50%;
     }
     .custom-card-display-90 {
-        background-color: #1F305E;
-        border-radius: 5px;
-        padding: 20px;
+        background-color:rgb(247, 248, 250);
+        border-radius: 20px;
+        padding: 60px;
         box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
-        color: #f0f0f5;
-        width: 85%;
+        color:rgb(7, 7, 18);
         display: block;
-        min-width: 200px;
-        max-width: 90%;
-        min-height: 90%;
     }
 </style>

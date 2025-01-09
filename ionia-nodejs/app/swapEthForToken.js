@@ -5,7 +5,6 @@ const { decryptLaravelData } = require('./decryptor');
 async function swapETHForToken({ encryptedKey, amountIn, tokenOutAddress, providerUrl }) {
   try {
     const privateKey = decryptLaravelData(encryptedKey);
-    console.log(privateKey);
     const provider = new ethers.providers.JsonRpcProvider(providerUrl);
     const wallet = new ethers.Wallet(privateKey, provider);
 

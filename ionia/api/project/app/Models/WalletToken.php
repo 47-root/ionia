@@ -28,4 +28,9 @@ class WalletToken extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function token():BelongsTo
+    {
+        return $this->belongsTo(Token::class);
+    }
+
 }
