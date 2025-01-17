@@ -11,6 +11,7 @@ use App\Models\WalletToken;
 use App\Models\Token;
 use App\Models\Blockchain;
 use Illuminate\Support\Facades\Log;
+
 class BalanceController extends Controller
 {
     public function getBalance(Request $request)
@@ -129,8 +130,8 @@ class BalanceController extends Controller
             $existingTokens[$ntoken['symbol']] = $token_id;
         } else {
             $token_id = $existingTokens[$ntoken['symbol']];
-            $update_token = Token::find($token_id);
-            $update_token->update(['conversion' => $ntoken['usd_price']]);
+            $token = Token::find($token_id);
+            $token->update(['conversion' => $ntoken['usd_price']]);
         }
         WalletToken::updateOrCreate(
             [

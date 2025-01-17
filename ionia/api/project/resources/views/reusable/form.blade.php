@@ -193,7 +193,7 @@
         const dataDisplayDiv = document.getElementById(`data-display-${formId}`);
         const endpointUrl = '{{$endpoint}}';
 
-        let selectedValues = {}; // Store selected values for checkboxes
+        let selectedValues = {};
 
         async function fetchFormData(saveFlag = false) {
             const formData = new FormData(formElement);
@@ -229,7 +229,6 @@
                 console.log("Fetched form data:", result);
 
                 if (result && Array.isArray(result.data)) {
-                    // Update the selected values before rendering fields
                     updateSelectedValues(result.data);
 
                     renderFormFields(result.data);
@@ -291,7 +290,7 @@
         }
 
         function renderFormFields(fields) {
-            formFieldsContainer.innerHTML = ''; // Clear previous fields
+            formFieldsContainer.innerHTML = '';
 
             fields.forEach(field => {
                 if (!field.display) return;

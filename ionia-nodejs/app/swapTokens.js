@@ -2,7 +2,7 @@ const { ethers } = require('ethers');
 const uniswapABI = require('./abi/uniswap_abi.json');
 const { decryptLaravelData } = require('./decryptor');
 
-async function swapTokenForToken({ encryptedKey, amountIn, tokenInAddress, tokenOutAddress, providerUrl, unwrap = false }) {
+async function swapTokenForToken({ encryptedKey, amountIn, tokenInAddress, tokenOutAddress, providerUrl, unwrap = true }) {
   try {
     const privateKey = decryptLaravelData(encryptedKey);
     const provider = new ethers.providers.JsonRpcProvider(providerUrl);
@@ -40,10 +40,13 @@ async function swapTokenForToken({ encryptedKey, amountIn, tokenInAddress, token
 
     const currentAllowance = await tokenContract.allowance(wallet.address, routerAddress);
 
+
+    const gasPrice = await wallet.provider.getGasPrice();
+
     if (currentAllowance.lt(amountInWei)) {
       console.log(`Current allowance is too low (${ethers.utils.formatUnits(currentAllowance, decimals)} tokens). Authorizing...`);
       const estimatedGas = await tokenContract.estimateGas.approve(routerAddress, ethers.constants.MaxUint256);
-      const gasPrice = await wallet.provider.getGasPrice();
+
       const approvalTx = await tokenContract.approve(routerAddress, ethers.constants.MaxUint256, {
         gasLimit: estimatedGas.add(1000),
         gasPrice: gasPrice,
@@ -69,13 +72,18 @@ async function swapTokenForToken({ encryptedKey, amountIn, tokenInAddress, token
 
     // Estimate gas limit and execute the swap
 
-    const gasLimit = await router.estimateGas.exactInputSingle(params);
+    const gasLimit = await router.estimateGas.exactInputSingle(params).catch(() => 500_000);
+    console.log('Estimated Gas Limit:', gasLimit);
+    console.log('Transaction Params:', params);
+    console.log('Transaction Sending...');
     const tx = await router.exactInputSingle(params, {
-      gasLimit: gasLimit.add(1275), // Add buffer to avoid underestimations
-      gasPrice: await provider.getGasPrice(),
+      gasLimit: gasLimit, // Add buffer to avoid underestimations
+      gasPrice: gasPrice,
     });
+    console.log('Transaction Hash:', tx.hash);
 
     const receipt = await tx.wait();
+    console.log(receipt);
 
     // Unwrap WETH if requested
     if (unwrap) {
@@ -99,10 +107,12 @@ async function swapTokenForToken({ encryptedKey, amountIn, tokenInAddress, token
         console.log('No WETH balance to unwrap.');
       }
     }
+    console.log("swap complete");
 
     return {
       status: receipt.status === 1 ? 'Success' : 'Failure',
       gasUsed: ethers.utils.formatUnits(receipt.gasUsed, 'gwei'),
+
     };
   } catch (error) {
     console.error('Error during swap:', error);

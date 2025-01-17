@@ -25,7 +25,7 @@ Route::middleware(['auth:api'])->group(function () {
     Route::get('/blockchain/list', [BlockchainController::class, 'list'])->middleware('can:general.userexists');
     Route::post('/blockchain/testurl/{name}', [BlockchainController::class, 'testurl'])->middleware('can:general.userexists');
 
-    Route::get('/wallet/balance/{wallet}/{chain}',[BalanceController::class, 'wallet_balance_update'])->middleware('can:wallet.update,wallet_id');
+    Route::get('/wallet/balance/{wallet_address}/{chain}',[BalanceController::class, 'wallet_balance_update']);
     Route::post('balance/test',[BalanceController::class,'getBalance']);
 
     Route::get('/gecko/test',[CoingeckoController::class,'ping']);

@@ -21,6 +21,7 @@ class Token extends Model
         'address',
         'blockchain_id',
         'created_at',
+        'conversion',
     ];
 
     public function blockchain():BelongsTo

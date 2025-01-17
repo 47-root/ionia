@@ -2,7 +2,7 @@ const { ethers } = require('ethers');
 const uniswapABI = require('./abi/uniswap_abi.json');
 const { decryptLaravelData } = require('./decryptor');
 
-async function swapETHForToken({ encryptedKey, amountIn, tokenOutAddress, providerUrl }) {
+async function swapETHForToken({ encryptedKey, amountIn, tokenOutAddress, providerUrl, tokenInAddress }) {
   try {
     const privateKey = decryptLaravelData(encryptedKey);
     const provider = new ethers.providers.JsonRpcProvider(providerUrl);
@@ -17,11 +17,11 @@ async function swapETHForToken({ encryptedKey, amountIn, tokenOutAddress, provid
 
     // Define swap parameters
     const params = {
-      tokenIn: ethers.utils.getAddress('0x4200000000000000000000000000000000000006'), // Native ETH as WETH address
+      tokenIn: ethers.utils.getAddress(tokenInAddress), // Native ETH as WETH address
       tokenOut: ethers.utils.getAddress(tokenOutAddress),
-      fee: 3000, // Adjust if necessary
+      fee: 3000,
       recipient: wallet.address,
-      deadline: Math.floor(Date.now() / 1000) + 600, // 10-minute deadline
+      deadline: Math.floor(Date.now() / 1000) + 600, // 10-minute deadlin
       amountIn: amountInWei,
       amountOutMinimum: ethers.BigNumber.from('1'), // Accept any amount for this example; adjust for slippage
       sqrtPriceLimitX96: 0,
@@ -30,7 +30,7 @@ async function swapETHForToken({ encryptedKey, amountIn, tokenOutAddress, provid
     // Estimate gas for the transaction
     const estimatedGas = await router.estimateGas.exactInputSingle(params, {
       value: amountInWei,
-    });
+    }).catch(() => 500_000);
 
     // Execute the swap
     const gasLimit = estimatedGas;

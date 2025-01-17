@@ -198,7 +198,7 @@ async function bridgeETHStargate({
         const amountLD = ethers.utils.parseEther(amount.toString());
         const value = amountLD.add(nativeFee);
         const minAmountLD = amountLD.mul(990).div(1000); // Allow 1% slippage
-        const gasPrice = ethers.utils.parseUnits("0.0011", "gwei");
+        const gasPrice = ethers.utils.parseUnits("0.0285", "gwei");
         const gasLimit = ethers.BigNumber.from("600000");
         console.log("bridge simulation")
         router.callStatic.swapETH(
@@ -214,7 +214,7 @@ async function bridgeETHStargate({
             }
         );
         console.log("bridge simulation success")
-/**
+
                 const tx = await router.swapETH(
                     dstChainId,
                     wallet.address, // Refund address
@@ -231,7 +231,7 @@ async function bridgeETHStargate({
         const receipt = await tx.wait();
         console.log("Bridge transaction successful:", receipt.transactionHash);
         return receipt.transactionHash;
-*/
+
 
     } catch (error) {
         console.error("Error during ETH bridging:", error);

@@ -3,17 +3,17 @@ const bodyParser = require('body-parser');
 const swapETHForToken = require('./swapEthForToken');
 const swapTokenForToken = require('./swapTokens');
 const bridgeETHStargate = require('./bridgeStargate');
-const getGasPrice = require('./test');
+const gas = require('./test');
 //test
 const app = express();
 app.use(bodyParser.json()); // Middleware to parse JSON request bodies
 
 // POST /swap/eth endpoint
 app.post('/swap/eth', async (req, res) => {
-  const {encryptedKey, amountIn, tokenOutAddress, providerUrl } = req.body;
+  const {encryptedKey, amountIn, tokenOutAddress, providerUrl, tokenInAddress } = req.body;
 
   // Validate required parameters
-  const requiredParams = ['encryptedKey', 'amountIn', 'tokenOutAddress', 'providerUrl'];
+  const requiredParams = ['encryptedKey', 'amountIn', 'tokenOutAddress', 'providerUrl', 'tokenInAddress'];
   const missingParams = requiredParams.filter(param => !req.body[param]);
 
   if (missingParams.length > 0) {
@@ -27,7 +27,7 @@ app.post('/swap/eth', async (req, res) => {
 
   // Proceed with the swap if all parameters are provided
   try {
-    const result = await swapETHForToken({ encryptedKey, amountIn, tokenOutAddress, providerUrl });
+    const result = await swapETHForToken({ encryptedKey, amountIn, tokenOutAddress, providerUrl, tokenInAddress, });
     res.json({ status:"success", data: result });
   } catch (error) {
     res.status(500).json({
@@ -38,24 +38,10 @@ app.post('/swap/eth', async (req, res) => {
   }
 });
 app.post('/random/test', async (req, res) => {
-  const {providerUrl } = req.body;
-
-  // Validate required parameters
-  const requiredParams = ['providerUrl'];
-  const missingParams = requiredParams.filter(param => !req.body[param]);
-
-  if (missingParams.length > 0) {
-    // If there are missing parameters, return an error response
-    return res.json({
-      status: "error",
-      message: 'Missing required parameters',
-      missing: missingParams,
-    });
-  }
 
   // Proceed with the swap if all parameters are provided
   try {
-    const result = await getGasPrice({ providerUrl });
+    const result = await gas();
     res.json({ status:"success", data: result });
   } catch (error) {
     res.status(500).json({

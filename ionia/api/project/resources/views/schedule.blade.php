@@ -142,7 +142,7 @@
         }
 
         .edit-btn {
-            background-color:rgb(27, 157, 169);
+            background-color: rgb(27, 157, 169);
             color: #fff;
             padding: 5px 10px;
             border-radius: 5px;
@@ -151,7 +151,7 @@
         }
 
         .edit-btn:hover {
-            background-color:rgb(35, 28, 165);
+            background-color: rgb(35, 28, 165);
         }
 
         .generate-btn {
@@ -251,6 +251,7 @@
             color: #fff;
             box-shadow: none;
         }
+
         .stop-btn:hover {
             background-color: #218838;
             /* Darker green on hover */
@@ -290,6 +291,7 @@
             </button>
             <button id="add-item-btn">Add New Schedule Item</button>
             <button id="generate-btn" class="generate-btn">Generate Random</button>
+            <button id="new-schedule-btn"> New Schedule</button>
         </div>
 
         <!-- Settings -->
@@ -339,7 +341,8 @@
                 <thead>
                     <tr>
                         <th>Wallet</th>
-                        <th>Amount (USD)</th>
+                        <th>Amount USD</th>
+                        <th>Amount</th>
                         <th>Token In</th>
                         <th>Token Out</th>
                         <th>Blockchain In</th>
@@ -388,18 +391,36 @@
                 }
             }
 
-            // Fetch the current state of the schedule
-            function fetchScheduleState(scheduleId) {
-                fetch(`/api/schedule/state/${scheduleId}`)
-                    .then(response => response.json())
-                    .then(data => {
-                        isRunning = data.running || false; // Set isRunning based on backend response
-                        updateButton();
-                    })
-                    .catch(error => console.error('Error fetching schedule state:', error));
-            }
+            // Add event listener to the "New Schedule" button
+            document.getElementById('new-schedule-btn').addEventListener('click', function () {
+                const scheduleName = prompt('Enter a name for the new schedule (or leave blank for default):');
 
-            // Handle Run/Stop button click
+                // Create the new schedule without sending any body (empty request body)
+                fetch('/api/schedule/create', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ name: scheduleName })
+                })
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error('Failed to create a new schedule.');
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        console.log('Schedule created successfully:', data);
+                        alert(data[0]); // Show success message
+                        fetchSchedules(); // Refresh the schedule list
+                    })
+                    .catch(error => {
+                        console.error('Error creating schedule:', error);
+                        alert('An error occurred while creating the schedule. Please try again.');
+                    });
+            });
+
+
             runScheduleBtn.addEventListener('click', function () {
                 const scheduleId = scheduleSelect.value;
                 if (!scheduleId) {
@@ -440,7 +461,6 @@
                     });
             }
 
-            // Fetch schedule items
             function fetchScheduleItems(scheduleId) {
                 fetch(`/api/schedule/item/list/${scheduleId}`)
                     .then(response => response.json())
@@ -450,6 +470,7 @@
                             scheduleItemsTable.innerHTML += `
                             <tr data-id="${item.id}">
                                 <td>${item.wallet}</td>
+                                <td>${item.amount_usd}</td>
                                 <td>${item.amount}</td>
                                 <td>${item.token_in}</td>
                                 <td>${item.token_out}</td>
@@ -467,6 +488,17 @@
                         });
                     });
             }
+
+
+            function generateOptions(values, selectedId) {
+                return Object.entries(values)
+                    .map(([name, id]) =>
+                        `<option value="${id}" ${id === selectedId ? 'selected' : ''}>${name}</option>`
+                    )
+                    .join('');
+            }
+
+
 
             // Fetch wallets for checkboxes
             function fetchWallets() {
@@ -498,9 +530,106 @@
                 if (e.target.classList.contains('edit-btn')) {
                     const row = e.target.closest('tr');
                     const itemId = row ? row.dataset.id : null;
-                    fetch(`/api/schedule/item/${itemId}`, { method: 'POST' })
+
+                    if (!itemId) {
+                        console.error('Item ID is missing.');
+                        return;
+                    }
+
+                    // Check if the form for this item is already open
+                    const existingForm = document.getElementById(`form-container-${itemId}`);
+
+                    if (existingForm) {
+                        // Toggle visibility if the form is already open
+                        const isVisible = existingForm.style.display !== 'none';
+                        existingForm.style.display = isVisible ? 'none' : 'block';
+                    } else {
+                        // Fetch data and display the form
+                        fetch(`/api/schedule/item/${itemId}`, { method: 'POST' })
+                            .then(response => response.json())
+                            .then(data => {
+                                // Create a new form container
+                                const formContainer = document.createElement('div');
+                                formContainer.id = `form-container-${itemId}`;
+                                formContainer.classList.add('form-container-custom');
+
+                                // Populate form dynamically based on fetched data
+                                let formFieldsHtml = '';
+                                data.data.forEach(field => {
+                                    if (field.display) {
+                                        if (field.type === 'select') {
+                                            const options = field.values.map(value => {
+                                                const isSelected = field.value?.id === value.id ? 'selected' : '';
+                                                return `<option value="${value.id}" ${isSelected}>${value.name || value}</option>`;
+                                            }).join('');
+                                            formFieldsHtml += `
+                                    <label for="${field.name}-${itemId}">${field.title}</label>
+                                    <select id="${field.name}-${itemId}" name="${field.name}" ${field.disabled ? 'disabled' : ''}>
+                                        ${options}
+                                    </select>`;
+                                        } else if (field.type === 'text' || field.type === 'timestamp') {
+                                            formFieldsHtml += `
+                                    <label for="${field.name}-${itemId}">${field.title}</label>
+                                    <input type="${field.type}" id="${field.name}-${itemId}" name="${field.name}"
+                                           value="${field.value || ''}" ${field.disabled ? 'disabled' : ''} />`;
+                                        }
+                                    }
+                                });
+
+                                // Generate the form and append it to the row
+                                formContainer.innerHTML = `
+
+                        <form id="dynamic-form-${itemId}" class="dynamic-form-custom">
+                            <div id="form-fields-${itemId}" class="form-fields-custom">${formFieldsHtml}</div>
+                            <button type="submit" class="btn-submit-custom">Submit</button>
+                        </form>
+                        <div id="response-${itemId}" class="response-message-custom"></div>`;
+                                row.insertAdjacentElement('afterend', formContainer);
+
+                                // Add form submit event listener
+                                const dynamicForm = document.getElementById(`dynamic-form-${itemId}`);
+                                dynamicForm.addEventListener('submit', function (e) {
+                                    e.preventDefault();
+
+                                    // Prepare form data to send
+                                    const formData = new FormData(dynamicForm);
+                                    const payload = {
+                                        save: true,
+                                        data: Object.fromEntries(formData.entries())
+                                    };
+
+                                    // Send the form data
+                                    fetch(`/api/schedule/item/${itemId}`, {
+                                        method: 'POST',
+                                        headers: { 'Content-Type': 'application/json' },
+                                        body: JSON.stringify(payload)
+                                    })
+                                        .then(response => response.json())
+                                        .then(responseData => {
+                                            const responseMessage = document.getElementById(`response-${itemId}`);
+                                            if (responseData.success) {
+                                                responseMessage.innerText = 'Item updated successfully!';
+                                                responseMessage.style.color = 'green';
+                                                // Optionally, refresh the table or update the row data
+                                            } else {
+                                                responseMessage.innerText = 'Failed to update item.';
+                                                responseMessage.style.color = 'red';
+                                            }
+                                        })
+                                        .catch(error => {
+                                            console.error('Error submitting form:', error);
+                                        });
+                                });
+                            })
+                            .catch(error => {
+                                console.error('Error fetching item data:', error);
+                            });
+                    }
                 }
             });
+
+
+
 
             // Handle delete button clicks
             scheduleItemsTable.addEventListener('click', function (e) {

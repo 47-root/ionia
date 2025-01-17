@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Queue;
 use Symfony\Component\Process\Process;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use App\Http\Controllers\BalanceController;
 
 
 class ScheduleController extends Controller
@@ -71,12 +72,13 @@ class ScheduleController extends Controller
                 'token_out' => $item->token_out->name ?? 'N/A',
                 'blockchain_in' => $item->blockchain_in->name ?? 'N/A',
                 'blockchain_out' => $item->blockchain_out->name ?? 'N/A',
-                'operation' => $item->operation,
-                'operation_via' => $item->operation_via,
-                'execute_at' => $item->execute_at,
-                'executed_at' => $item->executed_at,
-                'status' => $item->status,
-                'amount' => $item->amount_usd
+                'operation' => $item->operation ?? 'N/A',
+                'operation_via' => $item->operation_via ?? 'N/A',
+                'execute_at' => $item->execute_at ?? 'N/A',
+                'executed_at' => $item->executed_at ?? 'N/A',
+                'status' => $item->status ?? 'N/A',
+                'amount_usd' => $item->amount_usd ?? 'N/A',
+                'amount' => $item->amount ?? 'N/A'
             ];
         });
 
@@ -99,12 +101,29 @@ class ScheduleController extends Controller
     public function generate_random(Request $request, $schedule_id)
     {
         $wallet_id = $request->input('wallet_id');
+        $wallet = Wallet::find($wallet_id);
+
+    if (!$wallet) {
+        return response()->json(['error' => 'Wallet not found'], 404);
+    }
+
+    $wallet_address = $wallet->address;
+
+    // Supported chains
+    $chains = ['optimism', 'base', 'linea', 'arbitrum'];
+
+    // Instantiate BalanceController
+    $balanceController = new BalanceController();
+
+    // Call wallet_balance_update for each chain
+    foreach ($chains as $chain) {
+        $balanceController->wallet_balance_update($wallet_address, $chain);
+    }
         $transaction_count = $request->input('transaction_count', 5);
         $timestamp_until = $request->input('timestamp_until');
         $swap_all_threshold = $request->input('swap_all_threshold');
         $eth_threshold = $request->input('eth_threshold');
         $wallet_tokens = WalletToken::where('wallet_id', $wallet_id)->get()->keyBy('token_id');
-        $token_conversions = Token::pluck('conversion', 'id');
         $blockchains = Blockchain::pluck('id')->toArray();
 
         $all_tokens = Token::all()->groupBy('blockchain_id');
@@ -166,7 +185,7 @@ class ScheduleController extends Controller
             $segment_size = rand((int) ($average_segment_size * 0.8), (int) ($average_segment_size * 1.2));
             $base_timestamp = $base_timestamp->copy()->addSeconds(min($segment_size, $base_timestamp->diffInSeconds($end_timestamp, false)));
 
-            if ($eth_token_data['usd_balance'] < $eth_threshold) {
+            if ($eth_token_data['usd_balance'] < $eth_threshold && $selected_blockchain != "ea9414e5-3de3-4030-9676-469bc7ab79aa") {
                 $non_eth_token_data = collect($valid_blockchains[$selected_blockchain])->filter(function ($token_data) {
                     return $token_data['name'] !== 'ETH' && $token_data['usd_balance'] > 0;
                 });
@@ -237,7 +256,7 @@ class ScheduleController extends Controller
 
                 $operation = rand(0, 1) ? 'swap' : 'bridge';
                 $operation_via = $operation === 'swap' ? 'uniswap' : 'stargate';
-                if ($operation === 'swap') {
+                if ($operation === 'swap' && $selected_blockchain != "ea9414e5-3de3-4030-9676-469bc7ab79aa") {
 
                     $token_in_candidates = $valid_blockchains[$selected_blockchain]->filter(function ($token_data) {
                         return $token_data['usd_balance'] > 0;
@@ -460,7 +479,7 @@ class ScheduleController extends Controller
         $form = new Form($request, 'schedule.schedule');
         $item = ScheduleItem::find($item_id);
         $user_id = Auth::Id();
-        $wallets = Wallet::where('user_id', '=', $user_id)->get();
+        $wallets = Wallet::where('user_id', '=', $user_id)->get(['name', 'id']);
 
         $form->change('wallet', 'values', $wallets);
         $form->change('wallet', 'value', $item->wallet);
@@ -471,8 +490,53 @@ class ScheduleController extends Controller
         $form->change('amount', 'value', $item->amount);
         $form->change('amount_usd', 'value', $item->amount_usd);
         $form->change('execute_at', 'value', $item->execute_at);
+        $form->change('operation', 'value', $item->operation);
+        $form->change('operation_via', 'value', $item->operation_via);
+
+        $blockchain_in = $form->get('blockchain_in');
+
+        if ($blockchain_in) {
+            $tokens = $blockchain_in->tokens->select(['name', 'id']);
+            $form->change('token_in', 'values', $tokens);
+            $form->change('token_out', 'values', $tokens);
+        }
+
+        $blockchains = Blockchain::get(['name', 'id']);
+
+        $form->change('blockchain_in', 'values', $blockchains);
+        $form->change('blockchain_out', 'values', $blockchains);
+
+        $form->change('operation', 'values', [
+            ['name' => 'swap', 'id' => 'swap'],
+            ['name' => 'bridge', 'id' => 'bridge']
+        ]);
+
+        $operation = $form->get('operation');
+
+        if ($operation) {
+            switch ($operation) {
+            case "swap":
+                $form->change('operation_via', 'values', [
+                    ['name' => 'uniswap', 'id' => 'uniswap']
+                ]);
+                break;
+
+            case "bridge":
+                $form->change('operation_via', 'values', [
+                    ['name' => 'stargate', 'id' => 'stargate']
+                ]);
+                break;
+
+            default:
+                $form->addFields(['message' => 'invalid operation please use bridge or swap']);
+                return $form->output();
+        }
+    }
+
+
 
         if($form->validate()->isValid() && $form->save() && $item){
+                Log::info('Item found', ['item' => $item]);
 
             $wallet = $form->get('wallet');
             $blockchain_in = $form->get('blockchain_in');
@@ -485,14 +549,15 @@ class ScheduleController extends Controller
 
             $item->update([
             'wallet' => $wallet,
-            'blockchain_in' => $blockchain_in,
-            'blockchain_out' => $blockchain_out,
-            'token_in' => $token_in,
-            'token_out' => $token_out,
+            'blockchain_in_id' => $blockchain_in,
+            'blockchain_out_id' => $blockchain_out,
+            'token_in_id' => $token_in,
+            'token_out_id' => $token_out,
             'amount' => $amount,
             'amount_usd' => $amount_usd,
             'execute_at' => $execute_at,
             ]);
+            $form->addFields(['status' => 'success', 'message' => 'item updated successfully']);
 
         }
         return $form->output();
@@ -505,5 +570,4 @@ class ScheduleController extends Controller
             $item->delete();
         }
     }
-
 }

@@ -47,6 +47,13 @@ class SwapController extends Controller
     }
     public static function swapETH(Request $request)
     {
+        $wethAddresses = [
+            'optimism' => '0x4200000000000000000000000000000000000006',
+            'arbitrum' => '0x82af49447d8a07e3bd95bd0d56f35241523fbab1',
+            'base' => '0x4200000000000000000000000000000000000006',
+            'linea' => '0xe5d7c2a44ffddf6b295a15c148167daaaf5cf34f',
+        ];
+
         $form = new Form($request, 'swap.swap');
         $user_id = Auth::id();
 
@@ -69,7 +76,7 @@ class SwapController extends Controller
                 throw new \Exception("Wallet not found.");
             }
 
-            $private_key =  $wallet->private_key;
+            $private_key = $wallet->private_key;
 
             $blockchain = Blockchain::find($blockchain_id);
 
@@ -91,12 +98,14 @@ class SwapController extends Controller
                 throw new \Exception("Token not found.");
             }
 
+            $wethAddress = $wethAddresses[$blockchain->name];
 
 
             $amount_in = $form->get('amount');
 
             if ($token_in_name == 'ETH') {
                 try {
+
                     // Prepare data to send to Node.js API
                     $response = Http::post('http://ionia-nodejs:3000/swap/eth', [
                         'encryptedKey' => $private_key,
@@ -113,7 +122,8 @@ class SwapController extends Controller
                         $form->addFields([
                             'status' => 'success',
                             'message' => "Success! Gas used: {$gasPriceFormatted} USD"
-                        ]);;
+                        ]);
+                        ;
                     } else {
                         // Return an error message if the Node.js API responds with an error
                         $userFriendlyMessage = SwapController::parseErrorMessage($response->json('error'));
@@ -132,17 +142,17 @@ class SwapController extends Controller
                 try {
                     if ($token_out_name == "ETH") {
                         $response = Http::post('http://ionia-nodejs:3000/swap/tokens', [
-                            'privateKey' => $private_key,
+                            'encryptedKey' => $private_key,
                             'amountIn' => $amount_in,
                             'tokenInAddress' => $token_in->address,
-                            'tokenOutAddress' => $token_out->address,
+                            'tokenOutAddress' => $wethAddress,
                             'providerUrl' => $web3Provider,
                             'unwrap' => true
                         ]);
                     } else {
                         // Prepare data to send to Node.js API
                         $response = Http::post('http://ionia-nodejs:3000/swap/tokens', [
-                            'privateKey' => $private_key,
+                            'encryptedKey' => $private_key,
                             'amountIn' => $amount_in,
                             'tokenInAddress' => $token_in->address,
                             'tokenOutAddress' => $token_out->address,

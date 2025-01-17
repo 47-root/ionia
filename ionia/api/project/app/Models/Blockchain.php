@@ -16,7 +16,7 @@ class Blockchain extends Model
         'node_url',
     ];
 
-    public function token():HasMany
+    public function tokens():HasMany
     {
         return $this->HasMany(Token::class);
     }

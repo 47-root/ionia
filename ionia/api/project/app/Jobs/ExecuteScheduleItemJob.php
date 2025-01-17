@@ -113,10 +113,7 @@ class ExecuteScheduleItemJob implements ShouldQueue
                 $data['encryptedKey'] = $wallet->private_key;
                 $data['amountIn'] = $this->scheduleItem->amount;
                 $data['tokenOutAddress'] = $token_out->address;
-
-                if (!$this->isTokenInETH()) {
-                    $data['tokenInAddress'] = $token_in->address;
-                }
+                $data['tokenInAddress'] = $token_in->address;
                 break;
 
             default:
