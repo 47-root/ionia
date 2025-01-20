@@ -167,12 +167,12 @@
         }
 
         .rename-schedule-btn {
-            background-color:rgb(30, 17, 106);
+            background-color: rgb(30, 17, 106);
             color: #fff;
         }
 
         .rename-schedule-btn:hover {
-            background-color:rgb(23, 186, 192);
+            background-color: rgb(23, 186, 192);
         }
 
         /* Settings Section Styling */
@@ -759,19 +759,19 @@
                                         if (field.display) {
                                             if (field.type === 'select') {
                                                 const options = field.values.map(value => {
-                                                    const isSelected = field.value?.id === value.id ? 'selected' : '';
+                                                    const isSelected = field.value?.id === value.id || field.value === value.id ? 'selected' : '';
                                                     return `<option value="${value.id}" ${isSelected}>${value.name || value}</option>`;
                                                 }).join('');
                                                 formFieldsHtml += `
-                                    <label for="${field.name}-${itemId}">${field.title}</label>
-                                    <select id="${field.name}-${itemId}" name="${field.name}" ${field.disabled ? 'disabled' : ''}>
-                                        ${options}
-                                    </select>`;
+                <label for="${field.name}-${itemId}">${field.title}</label>
+                <select id="${field.name}-${itemId}" name="${field.name}" ${field.disabled ? 'disabled' : ''}>
+                    ${options}
+                </select>`;
                                             } else if (field.type === 'text' || field.type === 'timestamp') {
                                                 formFieldsHtml += `
-                                    <label for="${field.name}-${itemId}">${field.title}</label>
-                                    <input type="${field.type}" id="${field.name}-${itemId}" name="${field.name}"
-                                           value="${field.value || ''}" ${field.disabled ? 'disabled' : ''} />`;
+                <label for="${field.name}-${itemId}">${field.title}</label>
+                <input type="${field.type}" id="${field.name}-${itemId}" name="${field.name}"
+                       value="${field.value || ''}" ${field.disabled ? 'disabled' : ''} />`;
                                             }
                                         }
                                     });
