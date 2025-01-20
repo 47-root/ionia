@@ -124,6 +124,7 @@ app.post('/bridge/stargate/eth', async (req, res) => {
 // Simple test route
 app.get('/', (req, res) => {
   res.send('Swap API is running!');
+  console.log("test 2");
 });
 
 // Start the server

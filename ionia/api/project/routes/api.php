@@ -42,6 +42,8 @@ Route::middleware(['auth:api'])->group(function () {
     Route::get('/schedule/state/{schedule_id}', [ScheduleController::class, 'get_schedule_state'])->whereUuid('schedule_id')->middleware('can:schedule.ownership,schedule_id');
     Route::get('/schedule/get/{schedule_id}',[ScheduleController::class, 'get'])->whereUuid('schedule_id')->middleware('can:schedule.ownership, schedule_id');
     Route::post('/schedule/random/{schedule_id}', [ScheduleController::class, 'generate_random' ])->whereUuid('schedule_id')->middleware('can:schedule.ownership,schedule_id');
+    Route::delete('/schedule/delete/{schedule_id}', [ScheduleController::class, 'schedule_delete' ])->whereUuid('schedule_id')->middleware('can:schedule.ownership,schedule_id');
+    Route::post('/schedule/rename/{schedule_id}', [ScheduleController::class, 'schedule_update' ])->whereUuid('schedule_id')->middleware('can:schedule.ownership,schedule_id');
 
     Route::get('/schedule/item/list/{schedule_id}',[ScheduleController::class, 'item_list'])->whereUuid('schedule_id')->middleware('can:schedule.ownership,schedule_id');
     Route::delete('/schedule/item/delete/{item_id}', [ScheduleController::class, 'item_delete'])->whereUuid('item_id');
