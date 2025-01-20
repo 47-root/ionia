@@ -341,7 +341,7 @@ class ScheduleController extends Controller
                         $amount_usd = $eth_token_data['usd_balance'] * rand(20, 80) / 100;
 
                         if ($amount_usd < $bridge_threshold) {
-                            break;
+                            continue;
                         }
 
                         $eth_token_out_id = array_key_first($balances_by_blockchain[$blockchain_out_id]->where('name', 'ETH')->toArray());
