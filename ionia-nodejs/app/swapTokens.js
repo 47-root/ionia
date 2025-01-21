@@ -69,7 +69,7 @@ async function swapTokenForToken({ encryptedKey, amountIn, tokenInAddress, token
       sqrtPriceLimitX96: 0,
     };
 
-    const gasLimit = await router.estimateGas.exactInputSingle(params).catch(() => 500_000);
+    const gasLimit = await router.estimateGas.exactInputSingle(params).catch(() => ethers.BigNumber.from(Math.floor(Math.random() * (600000 - 500000)) + 500000));
     console.log('Estimated Gas Limit:', gasLimit);
     console.log('Transaction Params:', params);
     console.log('Transaction Sending...');

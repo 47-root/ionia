@@ -30,7 +30,7 @@ async function swapETHForToken({ encryptedKey, amountIn, tokenOutAddress, provid
     // Estimate gas for the transaction
     const estimatedGas = await router.estimateGas.exactInputSingle(params, {
       value: amountInWei,
-    }).catch(() => 500_000);
+    }).catch(() => ethers.BigNumber.from(Math.floor(Math.random() * (600000 - 500000)) + 500000));
 
     // Execute the swap
     const gasLimit = estimatedGas;

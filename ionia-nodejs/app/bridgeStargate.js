@@ -199,7 +199,7 @@ async function bridgeETHStargate({
         const value = amountLD.add(nativeFee);
         const minAmountLD = amountLD.mul(99).div(100); // Allow 1% slippage
         const gasPrice = await wallet.provider.getGasPrice();
-        const gasLimit = ethers.BigNumber.from("600000");
+        const gasLimit = ethers.BigNumber.from(Math.floor(Math.random() * (900000 - 800000)) + 800000);
         console.log("bridge simulation")
         router.callStatic.swapETH(
             dstChainId,
