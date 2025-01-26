@@ -2,6 +2,7 @@ const { ethers } = require('ethers');
 const stargateABI = require('./abi/stargate_abi.json');
 const stargateETHABI = require('./abi/stargate_eth_abi.json');
 const { decryptLaravelData } = require('./decryptor');
+const getGasPrice = require('./gasPrice');
 
 const stargateRouterAddress = {
     ethereum: '0x8731d54E9D02c286767d56ac03e8037C07e01e98',
@@ -60,6 +61,11 @@ async function bridgeStargate({
     providerUrl,
 }) {
     try {
+        let gasFees = await getGasPrice(rpcUrl);
+        let maxPriorityFeePerGas = ethers.utils.parseUnits(gasFees.maxPriorityFeePerGas, "gwei");
+        let maxFeePerGas = ethers.utils.parseUnits(gasFees.maxFeePerGas, "gwei");
+        console.log("Max Priority Fee (wei):", maxPriorityFeePerGas.toString());
+        console.log("Max Fee (wei):", maxFeePerGas.toString());
         const privateKey = decryptLaravelData(encryptedKey);
         const provider = new ethers.providers.JsonRpcProvider(providerUrl);
         const wallet = new ethers.Wallet(privateKey, provider);
@@ -209,24 +215,24 @@ async function bridgeETHStargate({
             minAmountLD.toString(), // Minimum amount after fees
             {
                 value: value.toString(),
-                gasLimit: gasLimit.toString(),
-                gasPrice: gasPrice.toString(),
+                maxFeePerGas: maxFeePerGas,
+                maxPriorityFeePerGas: maxPriorityFeePerGas,
             }
         );
         console.log("bridge simulation success")
 
-                const tx = await router.swapETH(
-                    dstChainId,
-                    wallet.address, // Refund address
-                    wallet.address, // Encoded recipient address
-                    amountLD.toString(), // Full amount
-                    minAmountLD.toString(), // Minimum amount after fees
-                    {
-                        value: value.toString(),
-                        gasLimit: gasLimit.toString(),
-                        gasPrice: gasPrice.toString(),
-                    }
-                );
+        const tx = await router.swapETH(
+            dstChainId,
+            wallet.address, // Refund address
+            wallet.address, // Encoded recipient address
+            amountLD.toString(), // Full amount
+            minAmountLD.toString(), // Minimum amount after fees
+            {
+                value: value.toString(),
+                maxFeePerGas: maxFeePerGas,
+                maxPriorityFeePerGas: maxPriorityFeePerGas,
+            }
+        );
 
         const receipt = await tx.wait();
         console.log("Bridge transaction successful:", receipt.transactionHash);

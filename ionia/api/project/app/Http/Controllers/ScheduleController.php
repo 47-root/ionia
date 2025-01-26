@@ -100,12 +100,10 @@ class ScheduleController extends Controller
 
     public function generate_random(Request $request, $schedule_id)
     {
-        $schedule = Schedule::with('schedule_items')->find($schedule_id);
+        $schedule = Schedule::find($schedule_id);
         if ($schedule) {
-            foreach ($schedule->schedule_items as $schedule_item) {
-                $schedule_item->delete();
-            }
 
+            $schedule->schedule_items()->delete();
 
             $wallet_id = $request->input('wallet_id');
             $wallet = Wallet::find($wallet_id);
@@ -114,15 +112,13 @@ class ScheduleController extends Controller
                 return response()->json(['error' => 'Wallet not found'], 404);
             }
 
+            $wallet->wallet_tokens()->delete();
             $wallet_address = $wallet->address;
 
-            // Supported chains
             $chains = ['optimism', 'base', 'linea', 'arbitrum'];
 
-            // Instantiate BalanceController
             $balanceController = new BalanceController();
 
-            // Call wallet_balance_update for each chain
             foreach ($chains as $chain) {
                 $balanceController->wallet_balance_update($wallet_address, $chain);
             }
@@ -158,7 +154,7 @@ class ScheduleController extends Controller
             $remaining_seconds = $base_timestamp->diffInSeconds($end_timestamp, false);
             $average_segment_size = max(300, (int) ($remaining_seconds / $transaction_count));
 
-            for ($i = 0; $i < $transaction_count; $i++) {
+            for ($i = 0, $p = 0; $i < $transaction_count && $p < 100; $p++) {
                 $valid_blockchains = $balances_by_blockchain->filter(function ($balances) {
                     return collect($balances)->contains(function ($token_data) {
                         return $token_data['usd_balance'] > 0;
@@ -179,10 +175,6 @@ class ScheduleController extends Controller
 
                 $selected_blockchain = $normalized_weights->keys()->random();
 
-                if (!$selected_blockchain) {
-                    break;
-                }
-
                 $eth_token_data = $valid_blockchains[$selected_blockchain]
                     ->filter(function ($token_data) {
                         return $token_data['name'] === 'ETH';
@@ -193,7 +185,7 @@ class ScheduleController extends Controller
                 $segment_size = rand((int) ($average_segment_size * 0.8), (int) ($average_segment_size * 1.2));
                 $base_timestamp = $base_timestamp->copy()->addSeconds(min($segment_size, $base_timestamp->diffInSeconds($end_timestamp, false)));
 
-                if ($eth_token_data['usd_balance'] < $eth_threshold && $selected_blockchain != "ea9414e5-3de3-4030-9676-469bc7ab79aa") {
+                if ($eth_token_data['usd_balance'] < $eth_threshold) {
                     $non_eth_token_data = collect($valid_blockchains[$selected_blockchain])->filter(function ($token_data) {
                         return $token_data['name'] !== 'ETH' && $token_data['usd_balance'] > 0;
                     });
@@ -259,12 +251,13 @@ class ScheduleController extends Controller
                         $balances_by_blockchain[$selected_blockchain][$token_out_id],
                         ['usd_balance' => $new_balance_out]
                     );
+                    $i++;//add to counter for making a transaction
 
                 } else {
 
                     $operation = rand(0, 1) ? 'swap' : 'bridge';
                     $operation_via = $operation === 'swap' ? 'uniswap' : 'stargate';
-                    if ($operation === 'swap' && $selected_blockchain != "ea9414e5-3de3-4030-9676-469bc7ab79aa") {
+                    if ($operation === 'swap') {
 
                         $token_in_candidates = $valid_blockchains[$selected_blockchain]->filter(function ($token_data) {
                             return $token_data['usd_balance'] > 0;
@@ -332,6 +325,7 @@ class ScheduleController extends Controller
                             $balances_by_blockchain[$selected_blockchain][$token_out_id],
                             ['usd_balance' => $new_balance_out]
                         );
+                        $i++;//add to counter for making a transaction
 
                     } elseif ($operation === 'bridge') {
                         $blockchain_out_id = collect($blockchains)
@@ -378,6 +372,7 @@ class ScheduleController extends Controller
                             $balances_by_blockchain[$blockchain_out_id][$eth_token_out_id] ?? ['name' => 'ETH', 'usd_balance' => 0],
                             ['usd_balance' => $new_balance_out]
                         );
+                        $i++;//add to counter for making a transaction
                     }
                 }
             }

@@ -1,9 +1,18 @@
 const { ethers } = require('ethers');
 const uniswapABI = require('./abi/uniswap_abi.json');
 const { decryptLaravelData } = require('./decryptor');
+const getGasPrice = require('./gasPrice');
+
 
 async function swapTokenForToken({ encryptedKey, amountIn, tokenInAddress, tokenOutAddress, providerUrl, unwrap = true }) {
   try {
+    const rpcUrl = providerUrl;
+    let gasFees = await getGasPrice(rpcUrl);
+    let maxPriorityFeePerGas = ethers.utils.parseUnits(gasFees.maxPriorityFeePerGas, "gwei");
+    let maxFeePerGas = ethers.utils.parseUnits(gasFees.maxFeePerGas, "gwei");
+    console.log("Max Priority Fee (wei):", maxPriorityFeePerGas.toString());
+    console.log("Max Fee (wei):", maxFeePerGas.toString());
+
     const privateKey = decryptLaravelData(encryptedKey);
     const provider = new ethers.providers.JsonRpcProvider(providerUrl);
     const wallet = new ethers.Wallet(privateKey, provider);
@@ -48,8 +57,9 @@ async function swapTokenForToken({ encryptedKey, amountIn, tokenInAddress, token
       const estimatedGas = await tokenContract.estimateGas.approve(routerAddress, ethers.constants.MaxUint256);
 
       const approvalTx = await tokenContract.approve(routerAddress, ethers.constants.MaxUint256, {
-        gasLimit: estimatedGas.add(1000),
-        gasPrice: gasPrice,
+        gasLimit: gasLimit,
+        maxFeePerGas: maxFeePerGas,
+        maxPriorityFeePerGas: maxPriorityFeePerGas,
       });
       await approvalTx.wait();
       console.log('Authorization completed.');
@@ -57,6 +67,14 @@ async function swapTokenForToken({ encryptedKey, amountIn, tokenInAddress, token
     } else {
       console.log(`Current allowance is sufficient (${ethers.utils.formatUnits(currentAllowance, decimals)} tokens).`);
     }
+    gasFees = await getGasPrice(rpcUrl);
+
+    // Convert Gwei values to BigNumber format (in wei)
+    maxPriorityFeePerGas = ethers.utils.parseUnits(gasFees.maxPriorityFeePerGas, "gwei");
+    maxFeePerGas = ethers.utils.parseUnits(gasFees.maxFeePerGas, "gwei");
+
+    console.log("Max Priority Fee (wei):", maxPriorityFeePerGas.toString());
+    console.log("Max Fee (wei):", maxFeePerGas.toString());
 
     const params = {
       tokenIn: tokenInAddress,
@@ -75,7 +93,8 @@ async function swapTokenForToken({ encryptedKey, amountIn, tokenInAddress, token
     console.log('Transaction Sending...');
     const tx = await router.exactInputSingle(params, {
       gasLimit: gasLimit,
-      gasPrice: gasPrice,
+      maxFeePerGas: maxFeePerGas,
+      maxPriorityFeePerGas: maxPriorityFeePerGas,
     });
     console.log('Transaction Hash:', tx.hash);
 

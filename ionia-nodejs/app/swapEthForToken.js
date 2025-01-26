@@ -1,9 +1,16 @@
 const { ethers } = require('ethers');
 const uniswapABI = require('./abi/uniswap_abi.json');
 const { decryptLaravelData } = require('./decryptor');
+const getGasPrice = require('./gasPrice');
 
 async function swapETHForToken({ encryptedKey, amountIn, tokenOutAddress, providerUrl, tokenInAddress }) {
   try {
+    const rpcUrl = providerUrl;
+    let gasFees = await getGasPrice(rpcUrl);
+    let maxPriorityFeePerGas = ethers.utils.parseUnits(gasFees.maxPriorityFeePerGas, "gwei");
+    let maxFeePerGas = ethers.utils.parseUnits(gasFees.maxFeePerGas, "gwei");
+    console.log("Max Priority Fee (wei):", maxPriorityFeePerGas.toString());
+    console.log("Max Fee (wei):", maxFeePerGas.toString());
     const privateKey = decryptLaravelData(encryptedKey);
     const provider = new ethers.providers.JsonRpcProvider(providerUrl);
     const wallet = new ethers.Wallet(privateKey, provider);

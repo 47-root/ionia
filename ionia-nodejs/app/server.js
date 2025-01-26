@@ -4,10 +4,36 @@ const swapETHForToken = require('./swapEthForToken');
 const swapTokenForToken = require('./swapTokens');
 const bridgeETHStargate = require('./bridgeStargate');
 const gas = require('./test');
-//test
+const getGasPrice = require('./gasPrice');
+
 const app = express();
 app.use(bodyParser.json()); // Middleware to parse JSON request bodies
 
+
+app.post('/random/test2', async (req, res) => {
+  const { rpcUrl } = req.body;
+
+  // Check if the RPC URL is provided
+  if (!rpcUrl) {
+    return res.status(400).json({
+      status: "error",
+      message: "RPC URL is required in the request body."
+    });
+  }
+
+  try {
+    // Call the gas price function with the provided RPC URL
+    const result = await getGasPrice(rpcUrl);
+    res.json({ status: "success", data: result });
+  } catch (error) {
+    console.error("Error during gas price test:", error);
+    res.status(500).json({
+      status: "error",
+      message: "Error occurred during test.",
+      error: error.message || error,
+    });
+  }
+});
 // POST /swap/eth endpoint
 app.post('/swap/eth', async (req, res) => {
   const {encryptedKey, amountIn, tokenOutAddress, providerUrl, tokenInAddress } = req.body;

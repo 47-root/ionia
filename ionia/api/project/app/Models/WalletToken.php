@@ -23,9 +23,9 @@ class WalletToken extends Model
         'amount_usd'
     ];
 
-    public function user():BelongsTo
+    public function wallet():BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(Wallet::class);
     }
 
     public function token():BelongsTo
