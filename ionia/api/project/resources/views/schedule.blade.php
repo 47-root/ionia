@@ -35,6 +35,7 @@
             background-color: #242424;
             border-radius: 8px;
             box-shadow: 0 4px 6px rgba(0, 0, 0, 0.4);
+            overflow-y: visible;
         }
 
         .controls {
@@ -94,15 +95,16 @@
 
         .table-container {
             overflow-x: auto;
-            max-height: 500px;
             border: 1px solid #333;
             border-radius: 8px;
+            overflow-y: visible;
         }
 
         table {
             width: 100%;
             border-collapse: collapse;
             color: #e0e0e0;
+            overflow-y: visible;
         }
 
         thead th {
@@ -565,7 +567,7 @@
                 }
                 let scheduleData = []; // Variable to store fetched data
                 let currentSortColumn = 'execute_at'; // Default sort column
-                let currentSortOrder = 'desc'; // Default sort order
+                let currentSortOrder = 'asc'; // Default sort order
 
                 function fetchScheduleItems(scheduleId) {
                     fetch(`/api/schedule/item/list/${scheduleId}`)

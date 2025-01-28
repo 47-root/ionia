@@ -76,12 +76,7 @@ class ExecuteScheduleItemJob implements ShouldQueue
                 return 'http://ionia-nodejs:3000/bridge/stargate/eth';
 
             case 'swap':
-                if ($this->isTokenInETH()) {
-                    return 'http://ionia-nodejs:3000/swap/eth';
-                } else {
                     return 'http://ionia-nodejs:3000/swap/tokens';
-                }
-
             default:
                 throw new \Exception('Invalid schedule item operation');
         }
@@ -110,10 +105,29 @@ class ExecuteScheduleItemJob implements ShouldQueue
                 break;
 
             case 'swap':
+                if($token_in->name === 'ETH'){
+                    $data['encryptedKey'] = $wallet->private_key;
+                    $data['amountIn'] = $this->scheduleItem->amount;
+                    $data['tokenOutAddress'] = $token_out->address;
+                    $data['tokenInAddress'] = $token_in->address;
+                    $data['blockchainIn'] = $blockchain->name;
+                    $data['tokenInIsEth'] = true;
+                }
+                else if ($token_out->name === 'ETH'){
+                    $data['encryptedKey'] = $wallet->private_key;
+                    $data['amountIn'] = $this->scheduleItem->amount;
+                    $data['tokenOutAddress'] = $token_out->address;
+                    $data['tokenInAddress'] = $token_in->address;
+                    $data['blockchainIn'] = $blockchain->name;
+                    $data['unwrap'] = true;
+
+                }else{
                 $data['encryptedKey'] = $wallet->private_key;
                 $data['amountIn'] = $this->scheduleItem->amount;
                 $data['tokenOutAddress'] = $token_out->address;
                 $data['tokenInAddress'] = $token_in->address;
+                $data['blockchainIn'] = $blockchain->name;
+                }
                 break;
 
             default:
@@ -121,19 +135,5 @@ class ExecuteScheduleItemJob implements ShouldQueue
         }
 
         return $data;
-    }
-
-    /**
-     * Check if the input token is ETH by its name.
-     */
-    protected function isTokenInETH()
-    {
-        $token = Token::find($this->scheduleItem->token_in_id);
-
-        if (!$token) {
-            throw new \Exception('Token not found');
-        }
-
-        return strtoupper($token->name) === 'ETH';
     }
 }

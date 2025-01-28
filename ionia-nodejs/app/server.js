@@ -79,10 +79,10 @@ app.post('/random/test', async (req, res) => {
 });
 
 app.post('/swap/tokens', async (req, res) => {
-  const { encryptedKey, amountIn, tokenInAddress, tokenOutAddress, providerUrl, unwrap } = req.body;
+  const { encryptedKey, amountIn, tokenInAddress, tokenOutAddress, providerUrl, unwrap, blockchainIn, tokenInIsEth } = req.body;
 
   // Validate required parameters
-  const requiredParams = ['encryptedKey', 'amountIn', 'tokenInAddress', 'tokenOutAddress', 'providerUrl'];
+  const requiredParams = ['encryptedKey', 'amountIn', 'tokenInAddress', 'tokenOutAddress', 'providerUrl','blockchainIn'];
   const missingParams = requiredParams.filter(param => !req.body[param]);
 
   if (missingParams.length > 0) {
@@ -100,7 +100,9 @@ app.post('/swap/tokens', async (req, res) => {
       tokenInAddress,
       tokenOutAddress,
       providerUrl,
-      unwrap: unwrap === true || unwrap === 'true', // Ensure `unwrap` is treated as a boolean
+      blockchainIn,
+      unwrap: unwrap === true || unwrap === 'true',
+      tokenInIsEth: tokenInIsEth === true || tokenInIsEth === 'true',
     });
     res.json({ status:"success", data: result });
   } catch (error) {

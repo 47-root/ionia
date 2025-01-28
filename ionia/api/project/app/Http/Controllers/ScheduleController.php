@@ -183,7 +183,8 @@ class ScheduleController extends Controller
 
 
                 $segment_size = rand((int) ($average_segment_size * 0.8), (int) ($average_segment_size * 1.2));
-                $base_timestamp = $base_timestamp->copy()->addSeconds(min($segment_size, $base_timestamp->diffInSeconds($end_timestamp, false)));
+
+                $last_schedule_item = end($schedule_items);
 
                 if ($eth_token_data['usd_balance'] < $eth_threshold) {
                     $non_eth_token_data = collect($valid_blockchains[$selected_blockchain])->filter(function ($token_data) {
@@ -218,6 +219,8 @@ class ScheduleController extends Controller
                     }
                     $token_in = Token::find($token_in_id);
                     $amount = $amount_usd_to_swap / $token_in->conversion;
+
+                    $base_timestamp = $base_timestamp->copy()->addSeconds(min($segment_size, $base_timestamp->diffInSeconds($end_timestamp, false)));
 
                     $token_out_id = $eth_token_id;
                     $schedule_items[] = [
@@ -259,6 +262,7 @@ class ScheduleController extends Controller
                     $operation_via = $operation === 'swap' ? 'uniswap' : 'stargate';
                     if ($operation === 'swap') {
 
+
                         $token_in_candidates = $valid_blockchains[$selected_blockchain]->filter(function ($token_data) {
                             return $token_data['usd_balance'] > 0;
                         });
@@ -272,15 +276,29 @@ class ScheduleController extends Controller
 
                         $token_out_id = $token_out->keys()->random();
 
+
+
+
+                        if (
+                            $last_schedule_item['token_in_id'] === $token_out_id &&
+                            $last_schedule_item['token_out_id'] ===  $token_in_id &&
+                            $last_schedule_item['blockchain_in_id'] === $selected_blockchain &&
+                            $last_schedule_item['blockchain_out_id'] === $selected_blockchain
+                        )
+                        {
+                            continue;
+                        }
+
                         if ($token_in_id === $eth_token_id) {
                             $amount_usd = $token_in_balance * rand(20, 80) / 100;
                             $remaining_balance = $token_in_balance - $amount_usd;
 
                             if ($remaining_balance <= $swap_all_threshold || $amount_usd <= $swap_all_threshold) {
-                                $amount_usd_to_swap = $token_in_balance * 0.6;
+                                $amount_usd_to_swap = $token_in_balance * 0.6; // ves ether - 3 do 5 usd pusti
                             } else {
                                 $amount_usd_to_swap = $amount_usd;
                             }
+
                         } else {
                             $amount_usd = $token_in_balance * rand(20, 80) / 100;
                             $remaining_balance = $token_in_balance - $amount_usd;
@@ -293,6 +311,9 @@ class ScheduleController extends Controller
                         }
                         $token_in = Token::find($token_in_id);
                         $amount = $amount_usd_to_swap / $token_in->conversion;
+
+                        $base_timestamp = $base_timestamp->copy()->addSeconds(min($segment_size, $base_timestamp->diffInSeconds($end_timestamp, false)));
+
 
                         $schedule_items[] = [
                             'schedule_id' => $schedule_id,
@@ -334,13 +355,32 @@ class ScheduleController extends Controller
 
                         $amount_usd = $eth_token_data['usd_balance'] * rand(20, 80) / 100;
 
-                        if ($amount_usd < $bridge_threshold) {
+                        $eth_90 = $eth_token_data['usd_balance'] * rand(80, 90) / 100;;
+
+                        if ($eth_token_data['usd_balance'] < $bridge_threshold) {
                             continue;
+                        }
+
+                        if ($amount_usd < $bridge_threshold){
+                            $amount_usd = rand($bridge_threshold, $eth_90);
                         }
 
                         $eth_token_out_id = array_key_first($balances_by_blockchain[$blockchain_out_id]->where('name', 'ETH')->toArray());
                         $token_in = Token::find($eth_token_id);
                         $amount = $amount_usd / $token_in->conversion;
+
+                        if (
+                            $last_schedule_item['token_in_id'] === $eth_token_id &&
+                            $last_schedule_item['token_out_id'] ===  $eth_token_id &&
+                            $last_schedule_item['blockchain_in_id'] === $blockchain_out_id &&
+                            $last_schedule_item['blockchain_out_id'] === $selected_blockchain
+                        )
+                        {
+                            continue;
+                        }
+
+                        $base_timestamp = $base_timestamp->copy()->addSeconds(min($segment_size, $base_timestamp->diffInSeconds($end_timestamp, false)));
+
                         $schedule_items[] = [
                             'schedule_id' => $schedule_id,
                             'wallet_id' => $wallet_id,
@@ -373,6 +413,7 @@ class ScheduleController extends Controller
                             ['usd_balance' => $new_balance_out]
                         );
                         $i++;//add to counter for making a transaction
+
                     }
                 }
             }
