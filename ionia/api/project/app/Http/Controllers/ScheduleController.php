@@ -277,8 +277,7 @@ class ScheduleController extends Controller
                         $token_out_id = $token_out->keys()->random();
 
 
-
-
+                        if ($last_schedule_item){
                         if (
                             $last_schedule_item['token_in_id'] === $token_out_id &&
                             $last_schedule_item['token_out_id'] ===  $token_in_id &&
@@ -288,6 +287,7 @@ class ScheduleController extends Controller
                         {
                             continue;
                         }
+                    }
 
                         if ($token_in_id === $eth_token_id) {
                             $amount_usd = $token_in_balance * rand(20, 80) / 100;
@@ -369,6 +369,7 @@ class ScheduleController extends Controller
                         $token_in = Token::find($eth_token_id);
                         $amount = $amount_usd / $token_in->conversion;
 
+                        if ($last_schedule_item){
                         if (
                             $last_schedule_item['token_in_id'] === $eth_token_id &&
                             $last_schedule_item['token_out_id'] ===  $eth_token_id &&
@@ -378,6 +379,7 @@ class ScheduleController extends Controller
                         {
                             continue;
                         }
+                    }
 
                         $base_timestamp = $base_timestamp->copy()->addSeconds(min($segment_size, $base_timestamp->diffInSeconds($end_timestamp, false)));
 
