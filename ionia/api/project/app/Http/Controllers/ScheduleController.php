@@ -279,8 +279,8 @@ class ScheduleController extends Controller
 
                         if ($last_schedule_item){
                         if (
-                            $last_schedule_item['token_in_id'] === $token_out_id &&
-                            $last_schedule_item['token_out_id'] ===  $token_in_id &&
+                            ($last_schedule_item['token_in_id'] === $token_out_id || $token_in_id) &&
+                            ($last_schedule_item['token_out_id'] === $token_in_id || $token_out_id) &&
                             $last_schedule_item['blockchain_in_id'] === $selected_blockchain &&
                             $last_schedule_item['blockchain_out_id'] === $selected_blockchain
                         )
@@ -373,8 +373,8 @@ class ScheduleController extends Controller
                         if (
                             $last_schedule_item['token_in_id'] === $eth_token_id &&
                             $last_schedule_item['token_out_id'] ===  $eth_token_id &&
-                            $last_schedule_item['blockchain_in_id'] === $blockchain_out_id &&
-                            $last_schedule_item['blockchain_out_id'] === $selected_blockchain
+                            ($last_schedule_item['blockchain_in_id'] === $blockchain_out_id || $selected_blockchain) &&
+                            ($last_schedule_item['blockchain_out_id'] === $selected_blockchain || $blockchain_out_id)
                         )
                         {
                             continue;
