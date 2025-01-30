@@ -75,10 +75,6 @@ async function bridgeStargate({
         const srcPoolId = stargateEthPoolIds[srcNetwork];
         const dstPoolId = stargateEthPoolIds[dstNetwork];
 
-        if (!routerAddress || !dstChainId || srcPoolId === null || dstPoolId === null) {
-            throw new Error("Invalid network configuration. Please check the network names.");
-        }
-
         const router = new ethers.Contract(routerAddress, stargateABI, wallet);
 
         // Convert amount to Wei
@@ -169,6 +165,10 @@ async function bridgeETHStargate({
     providerUrl,
 }) {
     try {
+        const rpcUrl = providerUrl;
+        let gasFees = await getGasPrice(rpcUrl);
+        let maxPriorityFeePerGas = ethers.utils.parseUnits(gasFees.maxPriorityFeePerGas, "gwei");
+        let maxFeePerGas = ethers.utils.parseUnits(gasFees.maxFeePerGas, "gwei");
         const privateKey = decryptLaravelData(encryptedKey);
         const provider = new ethers.providers.JsonRpcProvider(providerUrl);
         const wallet = new ethers.Wallet(privateKey, provider);
@@ -204,7 +204,6 @@ async function bridgeETHStargate({
         const amountLD = ethers.utils.parseEther(amount.toString());
         const value = amountLD.add(nativeFee);
         const minAmountLD = amountLD.mul(99).div(100); // Allow 1% slippage
-        const gasPrice = await wallet.provider.getGasPrice();
         const gasLimit = ethers.BigNumber.from(Math.floor(Math.random() * (900000 - 800000)) + 800000);
         console.log("bridge simulation")
         router.callStatic.swapETH(
@@ -217,6 +216,7 @@ async function bridgeETHStargate({
                 value: value.toString(),
                 maxFeePerGas: maxFeePerGas,
                 maxPriorityFeePerGas: maxPriorityFeePerGas,
+                gasLimit: gasLimit,
             }
         );
         console.log("bridge simulation success")
@@ -231,6 +231,7 @@ async function bridgeETHStargate({
                 value: value.toString(),
                 maxFeePerGas: maxFeePerGas,
                 maxPriorityFeePerGas: maxPriorityFeePerGas,
+                gasLimit: gasLimit,
             }
         );
 

@@ -355,7 +355,7 @@ class ScheduleController extends Controller
 
                         $amount_usd = $eth_token_data['usd_balance'] * rand(20, 80) / 100;
 
-                        $eth_90 = $eth_token_data['usd_balance'] * rand(80, 90) / 100;;
+                        $eth_90 = $eth_token_data['usd_balance'] * rand(80, 90) / 100;
 
                         if ($eth_token_data['usd_balance'] < $bridge_threshold) {
                             continue;
