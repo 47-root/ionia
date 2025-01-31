@@ -186,7 +186,7 @@ class ScheduleController extends Controller
 
                 $last_schedule_item = end($schedule_items);
 
-                if ($eth_token_data['usd_balance'] < $eth_threshold) {
+                if ($eth_token_data['usd_balance'] < $eth_threshold && $selected_blockchain != 'ea9414e5-3de3-4030-9676-469bc7ab79aa') {
                     $non_eth_token_data = collect($valid_blockchains[$selected_blockchain])->filter(function ($token_data) {
                         return $token_data['name'] !== 'ETH' && $token_data['usd_balance'] > 0;
                     });
@@ -260,7 +260,7 @@ class ScheduleController extends Controller
 
                     $operation = rand(0, 1) ? 'swap' : 'bridge';
                     $operation_via = $operation === 'swap' ? 'uniswap' : 'stargate';
-                    if ($operation === 'swap') {
+                    if ($operation === 'swap' && $selected_blockchain != 'ea9414e5-3de3-4030-9676-469bc7ab79aa') {
 
 
                         $token_in_candidates = $valid_blockchains[$selected_blockchain]->filter(function ($token_data) {

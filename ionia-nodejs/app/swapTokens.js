@@ -42,6 +42,13 @@ async function swapTokenForToken({ encryptedKey, amountIn, tokenInAddress, token
     tokenInAddress = ethers.utils.getAddress(tokenInAddress);
     tokenOutAddress = ethers.utils.getAddress(tokenOutAddress);
 
+    if (tokenInIsEth == false) {
+      const balance = await tokenContract.balanceOf(wallet.address);
+      if (balance.lt(amountInWei)) {
+        amountInWei = balance;
+      }
+    }
+
 
     let params = {
       tokenIn: tokenInAddress,
@@ -53,6 +60,8 @@ async function swapTokenForToken({ encryptedKey, amountIn, tokenInAddress, token
       amountOutMinimum: ethers.BigNumber.from('1'),
       sqrtPriceLimitX96: 0,
     };
+
+
 
     //blockchain specifics
     switch (blockchain) {
@@ -135,11 +144,11 @@ async function swapTokenForToken({ encryptedKey, amountIn, tokenInAddress, token
         wallet);
     }
 
+
+
+    const gasLimit = await router.estimateGas.exactInputSingle(params).catch(() => ethers.BigNumber.from(Math.floor(Math.random() * (600000 - 500000)) + 500000));
     if (tokenInIsEth == false) {
-      const balance = await tokenContract.balanceOf(wallet.address);
-      if (balance.lt(amountInWei)) {
-        amountInWei = balance;
-      }
+
       const currentAllowance = await tokenContract.allowance(wallet.address, routerAddress);
 
       if (currentAllowance.lt(amountInWei)) {
@@ -167,9 +176,6 @@ async function swapTokenForToken({ encryptedKey, amountIn, tokenInAddress, token
       console.log("Max Fee (wei):", maxFeePerGas.toString());
     }
 
-
-
-    const gasLimit = await router.estimateGas.exactInputSingle(params).catch(() => ethers.BigNumber.from(Math.floor(Math.random() * (600000 - 500000)) + 500000));
     console.log('Estimated Gas Limit:', gasLimit);
     console.log('Transaction Params:', params);
     console.log('Transaction Sending...');
