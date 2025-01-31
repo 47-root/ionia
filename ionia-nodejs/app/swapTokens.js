@@ -208,6 +208,7 @@ async function swapTokenForToken({ encryptedKey, amountIn, tokenInAddress, token
         ['function withdraw(uint256 amount) public', 'function balanceOf(address owner) public view returns (uint256)'],
         wallet
       );
+
       gasFees = await getGasPrice(rpcUrl);
 
       // Convert Gwei values to BigNumber format (in wei)
