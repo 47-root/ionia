@@ -74,7 +74,9 @@ class ScheduleController extends Controller
                 'blockchain_out' => $item->blockchain_out->name ?? 'N/A',
                 'operation' => $item->operation ?? 'N/A',
                 'operation_via' => $item->operation_via ?? 'N/A',
-                'execute_at' => $item->execute_at ?? 'N/A',
+                'execute_at' => $item->execute_at
+                    ? Carbon::parse($item->execute_at)->addHour()->format('Y-m-d H:i:s')
+                    : 'N/A',
                 'executed_at' => $item->executed_at ?? 'N/A',
                 'status' => $item->status ?? 'N/A',
                 'amount_usd' => $item->amount_usd ?? 'N/A',
@@ -123,7 +125,7 @@ class ScheduleController extends Controller
                 $balanceController->wallet_balance_update($wallet_address, $chain);
             }
             $transaction_count = $request->input('transaction_count', 5);
-            $timestamp_until = $request->input('timestamp_until');
+            $timestamp_until = Carbon::parse($request->input('timestamp_until'))->subHour();
             $swap_all_threshold = $request->input('swap_all_threshold');
             $bridge_threshold = $request->input('bridge_threshold');
             $eth_threshold = $request->input('eth_threshold');
@@ -277,15 +279,14 @@ class ScheduleController extends Controller
                         $token_out_id = $token_out->keys()->random();
 
 
-                        if ($last_schedule_item){
-                        if (
-                            ($last_schedule_item['token_in_id'] === $token_out_id || $token_in_id) &&
-                            $last_schedule_item['operation'] === $operation
-                        )
-                        {
-                            continue;
+                        if ($last_schedule_item) {
+                            if (
+                                ($last_schedule_item['token_in_id'] === $token_out_id || $token_in_id) &&
+                                $last_schedule_item['operation'] === $operation
+                            ) {
+                                continue;
+                            }
                         }
-                    }
 
                         if ($token_in_id === $eth_token_id) {
                             $amount_usd = $token_in_balance * rand(20, 80) / 100;
@@ -359,7 +360,7 @@ class ScheduleController extends Controller
                             continue;
                         }
 
-                        if ($amount_usd < $bridge_threshold){
+                        if ($amount_usd < $bridge_threshold) {
                             $amount_usd = rand($bridge_threshold, $eth_90);
                         }
 
@@ -367,15 +368,14 @@ class ScheduleController extends Controller
                         $token_in = Token::find($eth_token_id);
                         $amount = $amount_usd / $token_in->conversion;
 
-                        if ($last_schedule_item){
-                        if (
-                            $last_schedule_item['operation'] === $operation &&
-                            ($last_schedule_item['blockchain_in_id'] === $blockchain_out_id || $selected_blockchain)
-                        )
-                        {
-                            continue;
+                        if ($last_schedule_item) {
+                            if (
+                                $last_schedule_item['operation'] === $operation &&
+                                ($last_schedule_item['blockchain_in_id'] === $blockchain_out_id || $selected_blockchain)
+                            ) {
+                                continue;
+                            }
                         }
-                    }
 
                         $base_timestamp = $base_timestamp->copy()->addSeconds(min($segment_size, $base_timestamp->diffInSeconds($end_timestamp, false)));
 
@@ -537,7 +537,7 @@ class ScheduleController extends Controller
         $form->change('blockchain_out', 'value', $item->blockchain_out);
         $form->change('amount', 'value', $item->amount);
         $form->change('amount_usd', 'value', $item->amount_usd);
-        $form->change('execute_at', 'value', $item->execute_at);
+        $form->change('execute_at', 'value', $item->execute_at ? Carbon::parse($item->execute_at)->addHour()->format('Y-m-d H:i:s') : 'N/A');
         $form->change('operation', 'value', $item->operation);
         $form->change('operation_via', 'value', $item->operation_via);
 
@@ -594,7 +594,7 @@ class ScheduleController extends Controller
                 'token_out' => $form->get('token_out'),
                 'amount' => $form->get('amount'),
                 'amount_usd' => $form->get('amount_usd'),
-                'execute_at' => $form->get('execute_at'),
+                'execute_at' => $form->get('execute_at') ? Carbon::parse($form->get('execute_at'))->subHour() : null,
                 'operation' => $form->get('operation'),
                 'operation_via' => $form->get('operation_via'),
             ];
@@ -657,5 +657,24 @@ class ScheduleController extends Controller
             'name' => $name,
         ]);
         return ['status' => 'success', 'message' => 'schedule updated successfully'];
+    }
+
+    public function consolidate_assets(Request $request, $wallet_id)
+    {
+        $wallet = Wallet::find($wallet_id);
+        $chains = ['optimism', 'base', 'linea', 'arbitrum'];
+        $wallet_address = $wallet->address;
+
+        $balanceController = new BalanceController();
+
+        foreach ($chains as $chain) {
+            $balanceController->wallet_balance_update($wallet_address, $chain);
+        }
+
+        $schedule_items = [];
+        $balances_array = [];
+        $wallet_tokens = $wallet->wallet_tokens->get();
+
+
     }
 }

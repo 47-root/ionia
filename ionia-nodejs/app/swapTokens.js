@@ -44,6 +44,7 @@ async function swapTokenForToken({ encryptedKey, amountIn, tokenInAddress, token
 
     if (tokenInIsEth == false) {
       const balance = await tokenContract.balanceOf(wallet.address);
+      console.log(balance);
       if (balance.lt(amountInWei)) {
         amountInWei = balance;
       }

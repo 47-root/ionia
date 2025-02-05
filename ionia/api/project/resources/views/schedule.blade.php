@@ -360,18 +360,18 @@
 
                     <!-- Swap All Threshold -->
                     <div class="settings-item">
-                        <label for="swap-all-threshold">Swap All Threshold(USD):</label>
+                        <label for="swap-all-threshold">Swap All Threshold (USD):</label>
                         <input type="number" id="swap-all-threshold" value="10">
                     </div>
 
                     <div class="settings-item">
-                        <label for="bridge-threshold">Bridge Threshold(USD):</label>
+                        <label for="bridge-threshold">Bridge Threshold (USD):</label>
                         <input type="number" id="bridge-threshold" value="10">
                     </div>
 
                     <!-- ETH Threshold -->
                     <div class="settings-item">
-                        <label for="eth-threshold">ETH Threshold(USD):</label>
+                        <label for="eth-threshold">ETH min. balance (USD):</label>
                         <input type="number" id="eth-threshold" value="10">
                     </div>
                 </div>
