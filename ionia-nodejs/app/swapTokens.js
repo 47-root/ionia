@@ -49,7 +49,7 @@ async function swapTokenForToken({ encryptedKey, amountIn, tokenInAddress, token
         amountInWei = balance; // Set to the available balance if not enough
       }
     } else {
-      let balance = await provider.getBalance(address);
+      let balance = await provider.getBalance(wallet.address);
       let reducedBalance = balance.mul(86).div(100); // Reduce the balance by 14% (i.e., keep 86%)
 
       if (reducedBalance.lt(amountInWei)) {
