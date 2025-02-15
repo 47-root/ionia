@@ -272,12 +272,14 @@ class ScheduleController extends Controller
                         $token_in_id = $token_in_candidates->keys()->random();
                         $token_in_balance = $balances_by_blockchain[$selected_blockchain][$token_in_id]['usd_balance'];
 
-                        $token_out = $valid_blockchains[$selected_blockchain]->filter(function ($value, $key) use ($token_in_id) {
-                            return $key !== $token_in_id;
-                        });
-
-                        $token_out_id = $token_out->keys()->random();
-
+                        if ($token_in_id === $eth_token_id){
+                            $token_out = $valid_blockchains[$selected_blockchain]->filter(function ($value, $key) use ($token_in_id) {
+                                return $key !== $token_in_id;
+                            });
+                            $token_out_id = $token_out->keys()->random();
+                        }else{
+                            $token_out_id = $eth_token_id;
+                        }
 
                         if ($last_schedule_item) {
                             if (

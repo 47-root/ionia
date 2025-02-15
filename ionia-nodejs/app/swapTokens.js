@@ -43,12 +43,21 @@ async function swapTokenForToken({ encryptedKey, amountIn, tokenInAddress, token
     tokenOutAddress = ethers.utils.getAddress(tokenOutAddress);
 
     if (tokenInIsEth == false) {
-      const balance = await tokenContract.balanceOf(wallet.address);
+      let balance = await tokenContract.balanceOf(wallet.address);
       console.log(balance);
       if (balance.lt(amountInWei)) {
-        amountInWei = balance;
+        amountInWei = balance; // Set to the available balance if not enough
+      }
+    } else {
+      let balance = await provider.getBalance(address);
+      let reducedBalance = balance.mul(86).div(100); // Reduce the balance by 14% (i.e., keep 86%)
+
+      if (reducedBalance.lt(amountInWei)) {
+        amountInWei = reducedBalance; // Use the reduced balance if not enough
       }
     }
+
+
 
 
     let params = {
