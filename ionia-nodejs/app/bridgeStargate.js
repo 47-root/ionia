@@ -205,44 +205,57 @@ async function bridgeETHStargate({
         const value = amountLD.add(nativeFee);
         const minAmountLD = amountLD.mul(99).div(100); // Allow 1% slippage
         const gasLimit = ethers.BigNumber.from(Math.floor(Math.random() * (900000 - 800000)) + 800000);
-        console.log("bridge simulation")
-        router.callStatic.swapETH(
-            dstChainId,
-            wallet.address, // Refund address
-            wallet.address, // Encoded recipient address
-            amountLD.toString(), // Full amount
-            minAmountLD.toString(), // Minimum amount after fees
-            {
-                value: value.toString(),
-                maxFeePerGas: maxFeePerGas,
-                maxPriorityFeePerGas: maxPriorityFeePerGas,
-                gasLimit: gasLimit,
-            }
-        );
-        console.log("bridge simulation success")
 
-        const tx = await router.swapETH(
-            dstChainId,
-            wallet.address, // Refund address
-            wallet.address, // Encoded recipient address
-            amountLD.toString(), // Full amount
-            minAmountLD.toString(), // Minimum amount after fees
-            {
-                value: value.toString(),
-                maxFeePerGas: maxFeePerGas,
-                maxPriorityFeePerGas: maxPriorityFeePerGas,
-                gasLimit: gasLimit,
-            }
-        );
+        console.log("bridge simulation");
 
-        const receipt = await tx.wait();
-        console.log("Bridge transaction successful:", receipt.transactionHash);
-        return receipt.transactionHash;
+        // 🔹 Properly catching callStatic.swapETH()
+        try {
+            await router.callStatic.swapETH(
+                dstChainId,
+                wallet.address, // Refund address
+                wallet.address, // Encoded recipient address
+                amountLD.toString(), // Full amount
+                minAmountLD.toString(), // Minimum amount after fees
+                {
+                    value: value.toString(),
+                    maxFeePerGas: maxFeePerGas,
+                    maxPriorityFeePerGas: maxPriorityFeePerGas,
+                    gasLimit: gasLimit,
+                }
+            );
+        } catch (simError) {
+            console.error("Bridge simulation failed:", simError);
+            return { success: false, message: "Bridge simulation failed", error: simError.toString() };
+        }
 
+        console.log("bridge simulation success");
 
+        // 🔹 Wrap actual transaction execution in try-catch
+        try {
+            const tx = await router.swapETH(
+                dstChainId,
+                wallet.address, // Refund address
+                wallet.address, // Encoded recipient address
+                amountLD.toString(), // Full amount
+                minAmountLD.toString(), // Minimum amount after fees
+                {
+                    value: value.toString(),
+                    maxFeePerGas: maxFeePerGas,
+                    maxPriorityFeePerGas: maxPriorityFeePerGas,
+                    gasLimit: gasLimit,
+                }
+            );
+
+            const receipt = await tx.wait();
+            console.log("Bridge transaction successful:", receipt.transactionHash);
+            return { success: true, transactionHash: receipt.transactionHash };
+        } catch (txError) {
+            console.error("Transaction failed:", txError);
+            return { success: false, message: "Transaction failed", error: txError.toString() };
+        }
     } catch (error) {
-        console.error("Error during ETH bridging:", error);
-        throw new Error(`ETH Bridge failed: ${error.message}`);
+        console.error("Unexpected error during ETH bridging:", error);
+        return { success: false, message: "Unexpected error occurred", error: error.toString() };
     }
 }
 module.exports = bridgeStargate;
