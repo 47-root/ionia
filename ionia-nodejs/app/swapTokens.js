@@ -44,7 +44,6 @@ async function swapTokenForToken({ encryptedKey, amountIn, tokenInAddress, token
 
     if (tokenInIsEth == false) {
       let balance = await tokenContract.balanceOf(wallet.address);
-      console.log(balance);
       if (balance.lt(amountInWei)) {
         amountInWei = balance; // Set to the available balance if not enough
       }
@@ -65,7 +64,7 @@ async function swapTokenForToken({ encryptedKey, amountIn, tokenInAddress, token
       tokenOut: tokenOutAddress,
       fee: 3000,
       recipient: wallet.address,
-      deadline: Math.floor(Date.now() / 1000) + 600,
+      deadline: Math.floor(Date.now() / 1000) + Math.floor(Math.random() * (600 - 300 + 1)) + 300,
       amountIn: amountInWei,
       amountOutMinimum: ethers.BigNumber.from('1'),
       sqrtPriceLimitX96: 0,
@@ -187,11 +186,21 @@ async function swapTokenForToken({ encryptedKey, amountIn, tokenInAddress, token
     }
 
     console.log('Estimated Gas Limit:', gasLimit);
-    console.log('Transaction Params:', params);
     console.log('Transaction Sending...');
 
     let tx
     if (tokenInIsEth == true) {
+      console.log('starting simulation');
+      // Simulate the transaction first
+      await router.callStatic.exactInputSingle(params, {
+        value: amountInWei,
+        gasLimit: gasLimit,
+        maxFeePerGas: maxFeePerGas,
+        maxPriorityFeePerGas: maxPriorityFeePerGas,
+      });
+      console.log('simulation sucess');
+
+      // Proceed with actual transaction
       tx = await router.exactInputSingle(params, {
         value: amountInWei,
         gasLimit: gasLimit,
@@ -199,6 +208,16 @@ async function swapTokenForToken({ encryptedKey, amountIn, tokenInAddress, token
         maxPriorityFeePerGas: maxPriorityFeePerGas,
       });
     } else {
+      console.log('starting simulation');
+      // Simulate the transaction first
+      await router.callStatic.exactInputSingle(params, {
+        gasLimit: gasLimit,
+        maxFeePerGas: maxFeePerGas,
+        maxPriorityFeePerGas: maxPriorityFeePerGas,
+      });
+      console.log('simulation sucess');
+
+      // Proceed with actual transaction
       tx = await router.exactInputSingle(params, {
         gasLimit: gasLimit,
         maxFeePerGas: maxFeePerGas,
