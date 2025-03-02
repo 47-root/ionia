@@ -86,67 +86,58 @@ class BalanceController extends Controller
         return $form->output();
     }
     public function wallet_balance_update($wallet_address, $chain)
-{
-    $wallet_id = Wallet::where('address', $wallet_address)->value('id');
-    $blockchain_id = Blockchain::where('name', $chain)->value('id');
+    {
+        $wallet_id = Wallet::where('address', $wallet_address)->value('id');
+        $blockchain_id = Blockchain::where('name', $chain)->value('id');
 
-    if (!$wallet_id || !$blockchain_id) {
-        return response()->json(['error' => 'Invalid wallet or blockchain'], 404);
-    }
-
-    $moralisKey = env('MORALIS_API_KEY');
-    $url = "https://deep-index.moralis.io/api/v2.2/wallets/{$wallet_address}/tokens?chain={$chain}";
-
-    $response = Http::withHeaders([
-        'x-api-key' => $moralisKey,
-    ])->get($url);
-
-    if ($response->failed()) {
-        return response()->json(['error' => $response->body()], 500);
-    }
-
-    $data = $response->json();
-
-    $filteredTokens = collect($data['result'])->filter(function ($token) {
-        return $token['usd_value'] > 1;
-    });
-
-    $tokenSymbols = $filteredTokens->pluck('symbol')->toArray();
-    $existingTokens = Token::where('blockchain_id', $blockchain_id)
-        ->whereIn('name', $tokenSymbols)
-        ->pluck('id', 'name');
-
-    foreach ($filteredTokens as $ntoken) {
-        if (!isset($existingTokens[$ntoken['symbol']])) {
-            $token = Token::create([
-                'blockchain_id' => $blockchain_id,
-                'name' => $ntoken['symbol'],
-                'address' => $ntoken['token_address'],
-                'decimals' => $ntoken['decimals'],
-                'conversion' => $ntoken['usd_price'],
-            ]);
-
-            $token_id = $token->id;
-            $existingTokens[$ntoken['symbol']] = $token_id;
-        } else {
-            $token_id = $existingTokens[$ntoken['symbol']];
-            $token = Token::find($token_id);
-            $token->update(['conversion' => $ntoken['usd_price']]);
+        if (!$wallet_id || !$blockchain_id) {
+            return response()->json(['error' => 'Invalid wallet or blockchain'], 404);
         }
-        WalletToken::updateOrCreate(
-            [
-                'wallet_id' => $wallet_id,
-                'token_id' => $token_id,
-            ],
-            [
-                'amount' => $ntoken['balance_formatted'],
-                'amount_usd' =>$ntoken['usd_value'],
-            ]
-        );
-    }
 
-    return response()->json(['message' => 'Tokens processed successfully.']);
-}
+        $moralisKey = env('MORALIS_API_KEY');
+        $url = "https://deep-index.moralis.io/api/v2.2/wallets/{$wallet_address}/tokens?chain={$chain}";
+
+        $response = Http::withHeaders([
+            'x-api-key' => $moralisKey,
+        ])->get($url);
+
+        if ($response->failed()) {
+            return response()->json(['error' => $response->body()], 500);
+        }
+
+        $data = $response->json();
+
+        $filteredTokens = collect($data['result'])->filter(function ($token) {
+            return $token['usd_value'] > 1;
+        });
+
+        $tokenSymbols = $filteredTokens->pluck('symbol')->toArray();
+        $existingTokens = Token::where('blockchain_id', $blockchain_id)
+            ->whereIn('name', $tokenSymbols)
+            ->pluck('id', 'name');
+
+        foreach ($filteredTokens as $ntoken) {
+            if (!isset($existingTokens[$ntoken['symbol']])) {
+                continue;
+            } else {
+                $token_id = $existingTokens[$ntoken['symbol']];
+                $token = Token::find($token_id);
+                $token->update(['conversion' => $ntoken['usd_price']]);
+            }
+            WalletToken::updateOrCreate(
+                [
+                    'wallet_id' => $wallet_id,
+                    'token_id' => $token_id,
+                ],
+                [
+                    'amount' => $ntoken['balance_formatted'],
+                    'amount_usd' => $ntoken['usd_value'],
+                ]
+            );
+        }
+
+        return response()->json(['message' => 'Tokens processed successfully.']);
+    }
 
 
 }
