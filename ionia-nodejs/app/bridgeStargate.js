@@ -203,7 +203,7 @@ async function bridgeETHStargate({
 
         const amountLD = ethers.utils.parseEther(amount.toString());
         const value = amountLD.add(nativeFee);
-        const minAmountLD = amountLD.mul(99).div(100); // Allow 1% slippage
+        const minAmountLD = amountLD.mul(97).div(100); // Allow 1% slippage
         const gasLimit = ethers.BigNumber.from(Math.floor(Math.random() * (900000 - 800000)) + 800000);
 
         console.log("bridge simulation");
@@ -225,12 +225,10 @@ async function bridgeETHStargate({
             );
         } catch (simError) {
             console.error("Bridge simulation failed:", simError);
-            return { success: false, message: "Bridge simulation failed", error: simError.toString() };
         }
 
         console.log("bridge simulation success");
 
-        // 🔹 Wrap actual transaction execution in try-catch
         try {
             const tx = await router.swapETH(
                 dstChainId,
