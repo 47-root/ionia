@@ -117,7 +117,7 @@ class ScheduleController extends Controller
             $wallet->wallet_tokens()->delete();
             $wallet_address = $wallet->address;
 
-            $chains = ['optimism', 'base', 'linea', 'arbitrum'];
+            $chains = ['optimism', 'base', 'arbitrum'];
 
             $balanceController = new BalanceController();
 
