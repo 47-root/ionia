@@ -201,7 +201,8 @@ async function bridgeETHStargate({
 
         const router = new ethers.Contract(routerAddress, stargateETHABI, wallet);
 
-        const amountLD = ethers.utils.parseEther(amount.toString());
+        const amount1 = amount.mul(97).div(100);
+        const amountLD = ethers.utils.parseEther(amount1.toString());
         const value = amountLD.add(nativeFee);
         const minAmountLD = amountLD.mul(97).div(100); // Allow 1% slippage
         const gasLimit = ethers.BigNumber.from(Math.floor(Math.random() * (900000 - 800000)) + 800000);
@@ -258,3 +259,4 @@ async function bridgeETHStargate({
 }
 module.exports = bridgeStargate;
 module.exports = bridgeETHStargate;
+
